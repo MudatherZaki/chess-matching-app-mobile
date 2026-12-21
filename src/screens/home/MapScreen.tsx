@@ -58,14 +58,19 @@ export default function MapScreen({ navigation }: Props) {
       if (here) {
         setCenter({ latitude: here.latitude, longitude: here.longitude });
       }
-      const { users, center: searchedFrom } = await getNearbyUsers(searchRadiusKm);
+      // Ask the server for board carriers so the list isn't cut down to whoever
+      // with a board happens to be among the closest few
+      const { users, center: searchedFrom } = await getNearbyUsers(
+        searchRadiusKm,
+        filter === 'board' ? true : undefined,
+      );
       // Distances are measured from your beacon, so the map centers there too
       if (searchedFrom) setCenter(searchedFrom);
       setPlayers(users);
     } catch {
       // handled via store error state
     }
-  }, [currentLocation, getNearbyUsers, searchRadiusKm]);
+  }, [currentLocation, getNearbyUsers, searchRadiusKm, filter]);
 
   useEffect(() => {
     loadNearby();
