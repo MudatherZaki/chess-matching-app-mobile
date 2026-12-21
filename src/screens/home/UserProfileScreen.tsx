@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Icon from 'react-native-vector-icons/MaterialIcons';
 import { HomeStackParamList, ReviewListResponse, UserPublicProfile } from '@/types';
 import { apiClient } from '@/services/api';
 import { Avatar, RatingBadge, Card, LinkedAccountCard, LoadingSpinner, Tag } from '@/components';
-import { colors, spacing, typography, radius } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'UserProfile'>;
@@ -44,12 +43,6 @@ export default function UserProfileScreen({ route }: Props) {
         <Avatar photoUrl={profile.photoUrl} username={profile.username} size={80} />
         <Text style={styles.name}>{profile.fullName || profile.username}</Text>
         <Text style={styles.username}>@{profile.username}</Text>
-        {profile.hasBoard && (
-          <View style={styles.boardPill}>
-            <Icon name="grid-on" size={14} color={colors.secondary} />
-            <Text style={styles.boardPillText}>Has a board</Text>
-          </View>
-        )}
       </View>
 
       {profile.bio ? (
@@ -122,21 +115,6 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: spacing.lg },
   name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.md },
   username: { ...typography.body, color: colors.textSecondary, marginTop: 2 },
-  boardPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.secondaryLight,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5,
-    marginTop: spacing.sm,
-  },
-  boardPillText: {
-    ...typography.small,
-    color: colors.secondary,
-    fontWeight: '700',
-    marginLeft: 4,
-  },
   section: { marginBottom: spacing.md },
   sectionTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: spacing.sm },
   bio: { ...typography.body, color: colors.textPrimary },

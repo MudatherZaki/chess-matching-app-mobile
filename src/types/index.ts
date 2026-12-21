@@ -13,7 +13,6 @@ export interface User {
   bio?: string;
   isAvailable: boolean;
   availabilityExpiresAt?: string;
-  hasBoard: boolean;
   fideId?: string;
   fideRating?: number;
   chessCom?: ChessRating;
@@ -70,7 +69,6 @@ export interface UserPublicProfile {
   fullName?: string;
   photoUrl?: string;
   bio?: string;
-  hasBoard: boolean;
   fideRating?: number;
   chessComRating?: number;
   lichessRating?: number;
@@ -103,7 +101,6 @@ export interface RegisterRequest {
 export interface UpdateProfileRequest {
   fullName?: string;
   bio?: string;
-  hasBoard?: boolean;
   fideId?: string;
   fideRating?: number;
 }
@@ -119,7 +116,6 @@ export interface SetAvailabilityRequest {
   isAvailable: boolean;
   latitude: number;
   longitude: number;
-  hasBoard: boolean;
   expiresInHours?: number;
 }
 
@@ -151,7 +147,8 @@ export interface GatheringPerson {
   username: string;
   fullName?: string;
   photoUrl?: string;
-  hasBoard: boolean;
+  // Boards they're bringing to this gathering (or would bring, on a join request)
+  boardCount: number;
   fideRating?: number;
   chessComRating?: number;
   lichessRating?: number;
@@ -171,6 +168,10 @@ export interface Gathering {
   distanceKm?: number;
   members: GatheringPerson[];
   memberCount: number;
+  // Boards the members are bringing; pending join requests don't count
+  boardCount: number;
+  // Players outnumber twice the boards, so it could use another board
+  shortOnBoards: boolean;
   isMember: boolean;
   isHost: boolean;
   myPendingRequestId?: string;
@@ -191,6 +192,8 @@ export interface CreateGatheringRequest {
   startsAt: string;
   endsAt: string;
   note?: string;
+  // Boards the host is bringing
+  boardCount: number;
 }
 
 export type JoinRequestStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'withdrawn';
@@ -294,12 +297,13 @@ export interface GatheringUpdatedPayload {
   gatheringId: string;
   status: GatheringStatus;
   memberCount: number;
+  boardCount: number;
+  shortOnBoards: boolean;
 }
 
 export interface UserAvailabilityChangedPayload {
   userId: string;
   isAvailable: boolean;
-  hasBoard: boolean;
 }
 
 export interface UserCameOnlinePayload {

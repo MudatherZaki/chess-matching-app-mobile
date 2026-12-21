@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GatheringsStackParamList } from '@/types';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
-import { Button, Card, Chip, Input, SectionHeader } from '@/components';
+import { BoardStepper, Button, Card, Chip, Input, SectionHeader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
@@ -32,6 +32,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
   );
   const [startIn, setStartIn] = useState(0);
   const [hours, setHours] = useState(2);
+  const [boards, setBoards] = useState(0);
   const [saving, setSaving] = useState(false);
 
   // Start the pin where you are; you can then drag or tap to move it
@@ -65,6 +66,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
         startsAt: startsAt.toISOString(),
         endsAt: endsAt.toISOString(),
         note: note.trim() || undefined,
+        boardCount: boards,
       });
       navigation.replace('GatheringDetail', { gatheringId: gathering.id });
     } catch (e: any) {
@@ -122,9 +124,13 @@ export default function CreateGatheringScreen({ navigation }: Props) {
         until it ends.
       </Text>
 
+      <Card style={styles.boards}>
+        <BoardStepper value={boards} onChange={setBoards} />
+      </Card>
+
       <Input
         label="Note (optional)"
-        placeholder="Bringing two boards and a clock. Beginners welcome."
+        placeholder="Bringing a clock. Beginners welcome."
         value={note}
         onChangeText={setNote}
         multiline
@@ -158,6 +164,7 @@ const styles = StyleSheet.create({
   },
   map: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  boards: { marginBottom: spacing.lg },
   noteInput: { minHeight: 70, textAlignVertical: 'top' },
   summary: { marginVertical: spacing.md },
   summaryText: { ...typography.caption, color: colors.textSecondary },

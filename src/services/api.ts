@@ -254,16 +254,15 @@ class ApiClient {
     return response.data;
   }
 
-  async getNearbyUsers(radiusKm: number, hasBoard?: boolean, limit: number = 20) {
+  async getNearbyUsers(radiusKm: number, limit: number = 20) {
     const request = this.instance.get('/api/v1/availability/nearby', {
       params: {
         radiusKm,
-        hasBoard,
         limit,
       },
     });
     if (!USE_MOCK_DATA) return (await request).data;
-    return withMocks(request, 'users', mockApi.nearbyUsers(radiusKm, hasBoard), limit);
+    return withMocks(request, 'users', mockApi.nearbyUsers(radiusKm), limit);
   }
 
   // ===== GATHERING ENDPOINTS =====
@@ -277,12 +276,14 @@ class ApiClient {
     latitude: number,
     longitude: number,
     radiusKm: number,
+    hasBoards: boolean = false,
   ): Promise<GatheringsResponse> {
     const request = this.instance.get('/api/v1/gatherings/nearby', {
-      params: { latitude, longitude, radiusKm },
+      // Only send the filter when it's on, so the server applies it before its limit
+      params: { latitude, longitude, radiusKm, hasBoards: hasBoards || undefined },
     });
     if (!USE_MOCK_DATA) return (await request).data;
-    return withMocks(request, 'gatherings', mockApi.nearbyGatherings(radiusKm));
+    return withMocks(request, 'gatherings', mockApi.nearbyGatherings(radiusKm, hasBoards));
   }
 
   async getMyGatherings(): Promise<GatheringsResponse> {
@@ -297,9 +298,19 @@ class ApiClient {
     return response.data;
   }
 
-  async requestToJoin(gatheringId: string, message?: string): Promise<JoinRequest> {
-    if (USE_MOCK_DATA && isMockId(gatheringId)) return mockApi.join(gatheringId, message);
-    const response = await this.instance.post(`/api/v1/gatherings/${gatheringId}/join`, { message });
+  async requestToJoin(gatheringId: string, message?: string, boardCount: number = 0): Promise<JoinRequest> {
+    if (USE_MOCK_DATA && isMockId(gatheringId)) return mockApi.join(gatheringId, message, boardCount);
+    const response = await this.instance.post(`/api/v1/gatherings/${gatheringId}/join`, {
+      message,
+      boardCount,
+    });
+    return response.data;
+  }
+
+  // Members: change how many boards you're bringing
+  async updateMyBoards(gatheringId: string, boardCount: number): Promise<Gathering> {
+    if (USE_MOCK_DATA && isMockId(gatheringId)) return mockApi.updateMyBoards(gatheringId, boardCount);
+    const response = await this.instance.put(`/api/v1/gatherings/${gatheringId}/boards`, { boardCount });
     return response.data;
   }
 

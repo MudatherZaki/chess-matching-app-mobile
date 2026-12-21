@@ -8,6 +8,7 @@ import { colors, spacing, typography } from '@/theme';
 import { Gathering, GatheringStatus } from '@/types';
 import { formatDistance } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
+import { boardsLabel, playersLabel } from './BoardStepper';
 
 export const STATUS_LABELS: Record<GatheringStatus, { label: string; color: string }> = {
   open: { label: 'Open', color: colors.primary },
@@ -71,7 +72,7 @@ export default function GatheringCard({
             ))}
             {extra > 0 && <Text style={styles.more}>+{extra}</Text>}
             <Text style={styles.count}>
-              {gathering.memberCount} {gathering.memberCount === 1 ? 'person' : 'people'}
+              {playersLabel(gathering.memberCount)} · {boardsLabel(gathering.boardCount)}
             </Text>
           </View>
           {hostRating && <RatingBadge label={hostRating.label} rating={hostRating.rating} />}
@@ -92,6 +93,9 @@ export default function GatheringCard({
                 ? `About ${formatDistance(gathering.distanceKm)} away`
                 : 'Venue shared once you join'}
           </Text>
+          {gathering.shortOnBoards && (gathering.status === 'open' || gathering.status === 'gathered') ? (
+            <Tag label="Could use a board" icon="checkerboard" color={colors.warning} style={styles.requested} />
+          ) : null}
           {gathering.myPendingRequestId ? (
             <Tag label="Requested" color={colors.warning} style={styles.requested} />
           ) : null}

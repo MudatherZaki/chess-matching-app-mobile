@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { HomeStackParamList } from '@/types';
 import { useLocationStore } from '@/store/locationStore';
-import { AppHeader, Button, Card, Tag, Toggle, IconTile, SectionHeader } from '@/components';
+import { AppHeader, Button, Card, Tag, SectionHeader } from '@/components';
 import { colors, spacing, typography, radius } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 
@@ -20,7 +20,6 @@ const DURATION_OPTIONS: { hours: number; label: string; hint: string; icon: stri
 export default function SetAvailabilityScreen({ navigation }: Props) {
   const { isAvailable, currentLocation, setAvailability, setUnavailable, isLoading } =
     useLocationStore();
-  const [hasBoard, setHasBoard] = useState(false);
   const [duration, setDuration] = useState(4);
   const [locating, setLocating] = useState(false);
 
@@ -41,7 +40,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
         return;
       }
       const location = await getCurrentLocation();
-      await setAvailability(location, hasBoard, duration);
+      await setAvailability(location, duration);
       Alert.alert('Beacon live!', "Nearby players can now see that you're up for a game.");
     } catch (e: any) {
       Alert.alert('Error', e?.message || 'Could not get your location');
@@ -114,26 +113,6 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
                 ? `GPS Locked · ${currentLocation.latitude.toFixed(4)}°, ${currentLocation.longitude.toFixed(4)}°`
                 : 'GPS will lock when you go live'}
             </Text>
-          </View>
-        </Card>
-
-        <SectionHeader
-          title="Gear confirmation"
-          mono
-          right={
-            <Text style={[styles.gearCount, { color: hasBoard ? colors.primary : colors.textTertiary }]}>
-              {hasBoard ? '1 / 1 Ready' : '0 / 1 Ready'}
-            </Text>
-          }
-        />
-        <Card style={styles.gearCard}>
-          <View style={styles.gearRow}>
-            <IconTile icon="checkerboard" color={hasBoard ? colors.primary : colors.textTertiary} />
-            <View style={styles.flexFill}>
-              <Text style={styles.gearTitle}>Physical Chess Board</Text>
-              <Text style={styles.gearSub}>Bring a set so you can play anywhere</Text>
-            </View>
-            <Toggle value={hasBoard} onValueChange={setHasBoard} />
           </View>
         </Card>
 
@@ -237,11 +216,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm + 4,
   },
   gpsText: { ...typography.label, fontSize: 11, textTransform: 'none', color: colors.textPrimary, marginLeft: 8 },
-  gearCount: { ...typography.label, fontSize: 11 },
-  gearCard: { marginBottom: spacing.lg },
-  gearRow: { flexDirection: 'row', alignItems: 'center' },
-  gearTitle: { ...typography.bodyBold, fontWeight: '800', color: colors.textPrimary },
-  gearSub: { ...typography.small, color: colors.textSecondary, marginTop: 2 },
   hint: { ...typography.caption, color: colors.secondary },
   grid: {
     flexDirection: 'row',
