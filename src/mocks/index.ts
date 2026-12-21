@@ -28,13 +28,12 @@ const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOStr
 // Each player exercises a different combination of card states
 const PLAYERS: NearbyUser[] = [
   {
-    // Everything filled in: photo, FIDE rating, board, long record
+    // Everything filled in: photo, FIDE rating, long record
     id: 'mock-marcus',
     username: 'marcusv',
     fullName: 'Marcus Vance',
     photoUrl: avatar(12),
     bio: 'Blitz addict. Fountain Plaza tables most evenings.',
-    hasBoard: true,
     fideRating: 1845,
     chessComRating: 1910,
     linkedAccounts: [
@@ -61,13 +60,12 @@ const PLAYERS: NearbyUser[] = [
     distanceKm: 0.15,
   },
   {
-    // Chess.com rating only, no board
+    // Chess.com rating only
     id: 'mock-elena',
     username: 'elena_r',
     fullName: 'Elena Rostova',
     photoUrl: avatar(47),
     bio: 'Sipping coffee & ready. Prefer rapid.',
-    hasBoard: false,
     chessComRating: 2010,
     distanceKm: 0.4,
   },
@@ -76,7 +74,6 @@ const PLAYERS: NearbyUser[] = [
     id: 'mock-sam',
     username: 'sam_newbie',
     fullName: 'Sam Okafor',
-    hasBoard: true,
     distanceKm: 0.9,
   },
   {
@@ -85,7 +82,6 @@ const PLAYERS: NearbyUser[] = [
     username: 'alexandra.w',
     fullName: 'Alexandra Wilhelmina Van der Berg-Castellanos',
     photoUrl: avatar(32),
-    hasBoard: false,
     lichessRating: 1655,
     linkedAccounts: [
       {
@@ -115,7 +111,6 @@ const PLAYERS: NearbyUser[] = [
     id: 'mock-gm',
     username: 'the_grandmaster',
     photoUrl: avatar(68),
-    hasBoard: true,
     fideRating: 2380,
     distanceKm: 7.4,
   },
@@ -123,10 +118,13 @@ const PLAYERS: NearbyUser[] = [
 
 const profileOf = ({ distanceKm: _d, ...p }: NearbyUser): UserPublicProfile => p;
 
-const person = (id: string): GatheringPerson => {
-  const { id: pid, username, fullName, photoUrl, hasBoard, fideRating, chessComRating, lichessRating } =
+// Boards each mock player brings to the gatherings they're in
+const BOARDS: Record<string, number> = { 'mock-marcus': 2, 'mock-sam': 1 };
+
+const person = (id: string, boardCount = BOARDS[id] ?? 0): GatheringPerson => {
+  const { id: pid, username, fullName, photoUrl, fideRating, chessComRating, lichessRating } =
     PLAYERS.find(p => p.id === id)!;
-  return { id: pid, username, fullName, photoUrl, hasBoard, fideRating, chessComRating, lichessRating };
+  return { id: pid, username, fullName, photoUrl, boardCount, fideRating, chessComRating, lichessRating };
 };
 
 type GatheringSeed = {
@@ -191,7 +189,9 @@ const REQUESTS_TO_APPROVE = [
   { id: 'mock-r-gm', gatheringId: 'mock-g-mine', from: 'mock-gm' },
 ];
 
-const ME: GatheringPerson = { id: 'me', username: 'you', hasBoard: true };
+const ME: GatheringPerson = { id: 'me', username: 'you', boardCount: 1 };
+// Boards you said you'd bring, per gathering, after changing it
+const myBoards = new Map<string, number>();
 
 // Signed-in user for "Try with demo data"; its id matches ME so the mock
 // gathering you host and your join requests line up
@@ -203,7 +203,6 @@ export const MOCK_USER: User = {
   fullName: 'Demo Player',
   bio: 'Exploring BlitzMate with demo data.',
   isAvailable: false,
-  hasBoard: true,
   lichess: { username: 'demo', rating: 1650 },
   createdAt: new Date().toISOString(),
 };
@@ -214,7 +213,9 @@ const myRequests = new Map<string, JoinRequest>();
 const closed = new Set<string>();
 
 const buildGathering = (g: GatheringSeed): Gathering => {
-  const members = [g.mine ? ME : person(g.host), ...g.guests.map(person)];
+  const me = { ...ME, boardCount: myBoards.get(g.id) ?? ME.boardCount };
+  const members = [g.mine ? me : person(g.host), ...g.guests.map(id => person(id))];
+  const boardCount = members.reduce((sum, m) => sum + m.boardCount, 0);
   const now = Date.now();
   const point = { latitude: 30.0444 + g.distanceKm / 111, longitude: 31.2357 };
   const pending = [...myRequests.values()].find(r => r.gatheringId === g.id && r.status === 'pending');
@@ -234,6 +235,8 @@ const buildGathering = (g: GatheringSeed): Gathering => {
     distanceKm: g.distanceKm,
     members,
     memberCount: members.length,
+    boardCount,
+    shortOnBoards: members.length > boardCount * 2,
     isMember: !!g.mine,
     isHost: !!g.mine,
     myPendingRequestId: pending?.id,
@@ -242,8 +245,8 @@ const buildGathering = (g: GatheringSeed): Gathering => {
 };
 
 export const mockApi = {
-  nearbyUsers(radiusKm: number, hasBoard?: boolean): NearbyUser[] {
-    return PLAYERS.filter(p => p.distanceKm <= radiusKm && (!hasBoard || p.hasBoard));
+  nearbyUsers(radiusKm: number): NearbyUser[] {
+    return PLAYERS.filter(p => p.distanceKm <= radiusKm);
   },
 
   userProfile(userId: string): UserPublicProfile | undefined {
@@ -251,10 +254,10 @@ export const mockApi = {
     return p && profileOf(p);
   },
 
-  nearbyGatherings(radiusKm: number): Gathering[] {
-    return GATHERINGS.filter(g => !g.mine && !closed.has(g.id) && g.distanceKm <= radiusKm).map(
-      buildGathering,
-    );
+  nearbyGatherings(radiusKm: number, hasBoards = false): Gathering[] {
+    return GATHERINGS.filter(g => !g.mine && !closed.has(g.id) && g.distanceKm <= radiusKm)
+      .map(buildGathering)
+      .filter(g => !hasBoards || g.boardCount > 0);
   },
 
   myGatherings(): Gathering[] {
@@ -265,12 +268,12 @@ export const mockApi = {
     return buildGathering(GATHERINGS.find(g => g.id === id)!);
   },
 
-  join(gatheringId: string, message?: string): JoinRequest {
+  join(gatheringId: string, message?: string, boardCount = 0): JoinRequest {
     const now = Date.now();
     const request: JoinRequest = {
       id: `mock-mine-${now}`,
       gatheringId,
-      requester: ME,
+      requester: { ...ME, boardCount },
       message,
       status: 'pending',
       createdAt: new Date(now).toISOString(),
@@ -280,7 +283,12 @@ export const mockApi = {
     return request;
   },
 
-  withdraw(requestId: string) {
+  updateMyBoards(gatheringId: string, boardCount: number): Gathering {
+    myBoards.set(gatheringId, boardCount);
+    return buildGathering(GATHERINGS.find(g => g.id === gatheringId)!);
+  },
+
+    withdraw(requestId: string) {
     const request = myRequests.get(requestId);
     if (request) request.status = 'withdrawn';
   },

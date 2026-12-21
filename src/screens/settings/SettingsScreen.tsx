@@ -40,7 +40,7 @@ export default function SettingsScreen({ navigation }: Props) {
           icon: 'account-edit-outline',
           color: colors.primary,
           label: 'Edit profile',
-          sub: 'Name, bio, board & linked ratings',
+          sub: 'Name, bio & linked ratings',
           onPress: () => toProfile('EditProfile'),
         },
         {

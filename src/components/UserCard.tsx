@@ -54,9 +54,6 @@ export default function UserCard({
       </TouchableOpacity>
 
       <View style={styles.tags}>
-        {user.hasBoard && (
-          <Tag label="Has board" icon="checkerboard" color={colors.primary} filled={accent === colors.primary} style={styles.tag} />
-        )}
         {user.fideRating ? <Tag label="FIDE rated" icon="trophy-outline" style={styles.tag} /> : null}
         {user.linkedAccounts?.map(account => (
           <Tag

@@ -6,7 +6,6 @@ import {
   FlatList,
   RefreshControl,
   TouchableOpacity,
-  ScrollView,
   Animated,
   Easing,
 } from 'react-native';
@@ -21,21 +20,15 @@ import {
   EmptyState,
   LoadingSpinner,
   SegmentedControl,
-  Chip,
 } from '@/components';
 import { colors, spacing, typography, radius } from '@/theme';
 import { getCurrentLocation, requestLocationPermission, formatDistance } from '@/utils/geolocation';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Map'>;
 
-// No level filter on purpose: ratings are shown, never used to hide anyone
-type Filter = 'all' | 'board';
+// No filters on purpose: ratings are shown, never used to hide anyone. Boards
+// belong to gatherings now, so the board filter lives on the Gatherings tab.
 type View_ = 'list' | 'radar';
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'board', label: 'Has board' },
-];
 
 // Alternate card accents like the design (green, cyan, green, ...)
 const ACCENTS = [colors.primary, colors.secondary];
@@ -45,7 +38,6 @@ export default function MapScreen({ navigation }: Props) {
     useLocationStore();
   const [players, setPlayers] = useState<NearbyUser[]>([]);
   const [view, setView] = useState<View_>('list');
-  const [filter, setFilter] = useState<Filter>('all');
   const [center, setCenter] = useState({ latitude: 30.0444, longitude: 31.2357 });
 
   const loadNearby = useCallback(async () => {
@@ -76,10 +68,6 @@ export default function MapScreen({ navigation }: Props) {
     [players],
   );
 
-  const visible = useMemo(() => {
-    if (filter === 'board') return sorted.filter(p => p.hasBoard);
-    return sorted;
-  }, [sorted, filter]);
 
   const cycleRadius = () => {
     const i = RADIUS_OPTIONS_KM.indexOf(searchRadiusKm as (typeof RADIUS_OPTIONS_KM)[number]);
@@ -113,23 +101,13 @@ export default function MapScreen({ navigation }: Props) {
           onChange={setView}
           style={styles.viewToggle}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-          {FILTERS.map(f => (
-            <Chip
-              key={f.value}
-              label={f.label}
-              active={filter === f.value}
-              onPress={() => setFilter(f.value)}
-            />
-          ))}
-        </ScrollView>
       </View>
     </View>
   );
 
   const hero = (
     <ScanCard
-      players={visible}
+      players={sorted}
       isAvailable={isAvailable}
       onPress={() => navigation.navigate('SetAvailability')}
     />
@@ -177,7 +155,7 @@ export default function MapScreen({ navigation }: Props) {
         </>
       ) : (
         <FlatList
-          data={visible}
+          data={sorted}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
@@ -243,7 +221,6 @@ function ScanCard({
     return () => loop.stop();
   }, [pulse]);
 
-  const withBoard = players.filter(p => p.hasBoard).length;
   const avgKm = players.length
     ? players.reduce((sum, p) => sum + p.distanceKm, 0) / players.length
     : 0;
@@ -252,7 +229,7 @@ function ScanCard({
     players.length === 0
       ? 'Quiet Sector'
       : players.length >= 5
-      ? 'Boards Are Packed'
+      ? 'Plenty Of Players'
       : `${players.length} Player${players.length === 1 ? '' : 's'} Nearby`;
 
   return (
@@ -287,7 +264,7 @@ function ScanCard({
           <Text style={styles.scanSub} numberOfLines={2}>
             {players.length === 0
               ? 'No one is broadcasting in range yet.'
-              : `Closest ${formatDistance(players[0].distanceKm)} • ${withBoard} with boards`}
+              : `Closest ${formatDistance(players[0].distanceKm)}`}
           </Text>
         </View>
         {players.length > 0 && (
@@ -378,7 +355,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   viewToggle: { width: 170, marginRight: spacing.sm },
-  chips: { flexGrow: 0 },
   scan: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.lg,

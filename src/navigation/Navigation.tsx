@@ -178,6 +178,7 @@ const AppTabNavigator = () => {
   const requestCount = useGatheringStore(s => s.requestsToApprove.length);
   const fetchRequests = useGatheringStore(s => s.fetchRequests);
   const fetchMine = useGatheringStore(s => s.fetchMine);
+  const applyGatheringUpdate = useGatheringStore(s => s.applyGatheringUpdate);
   // A fixed height overrides the tab bar's own safe-area padding, so add the
   // home-indicator inset back in
   const { bottom } = useSafeAreaInsets();
@@ -209,7 +210,8 @@ const AppTabNavigator = () => {
         fetchMine().catch(() => {});
       },
       onMemberJoined: setJoined,
-      onGatheringUpdated: () => {
+      onGatheringUpdated: payload => {
+        applyGatheringUpdate(payload);
         refresh();
         fetchMine().catch(() => {});
       },
@@ -217,7 +219,7 @@ const AppTabNavigator = () => {
     return () => {
       stopRealtime();
     };
-  }, [emailVerified, fetchRequests, fetchMine]);
+  }, [emailVerified, fetchRequests, fetchMine, applyGatheringUpdate]);
 
   return (
     <View style={{ flex: 1 }}>

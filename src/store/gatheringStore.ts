@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '@services/api';
-import { CreateGatheringRequest, Gathering, JoinRequest } from '@/types';
+import { CreateGatheringRequest, Gathering, GatheringUpdatedPayload, JoinRequest } from '@/types';
 
 const errorMessage = (error: any, fallback: string) => error?.response?.data?.message || fallback;
 
@@ -12,12 +12,19 @@ interface GatheringState {
   myRequests: JoinRequest[];
   isLoading: boolean;
   error: string | null;
+  // Nearby tab: only gatherings where someone is bringing a board
+  onlyWithBoards: boolean;
+  // Bumped per gathering on each live update, so an open detail screen reloads
+  updateVersions: Record<string, number>;
 
+  setOnlyWithBoards: (on: boolean) => void;
   fetchNearby: (latitude: number, longitude: number, radiusKm: number) => Promise<void>;
   fetchMine: () => Promise<void>;
   fetchRequests: () => Promise<void>;
   createGathering: (data: CreateGatheringRequest) => Promise<Gathering>;
-  requestToJoin: (gatheringId: string, message?: string) => Promise<JoinRequest>;
+  requestToJoin: (gatheringId: string, message?: string, boardCount?: number) => Promise<JoinRequest>;
+  updateMyBoards: (gatheringId: string, boardCount: number) => Promise<Gathering>;
+  applyGatheringUpdate: (payload: GatheringUpdatedPayload) => void;
   withdrawRequest: (requestId: string) => Promise<void>;
   approveRequest: (requestId: string) => Promise<JoinRequest>;
   rejectRequest: (requestId: string) => Promise<JoinRequest>;
@@ -33,11 +40,20 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
   myRequests: [],
   isLoading: false,
   error: null,
+  onlyWithBoards: false,
+  updateVersions: {},
+
+  setOnlyWithBoards: on => set({ onlyWithBoards: on }),
 
   fetchNearby: async (latitude, longitude, radiusKm) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await apiClient.getNearbyGatherings(latitude, longitude, radiusKm);
+      const response = await apiClient.getNearbyGatherings(
+        latitude,
+        longitude,
+        radiusKm,
+        get().onlyWithBoards,
+      );
       set({ nearby: response.gatherings || [], isLoading: false });
     } catch (error: any) {
       set({ error: errorMessage(error, 'Failed to load gatherings'), isLoading: false });
@@ -75,8 +91,8 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
     return gathering;
   },
 
-  requestToJoin: async (gatheringId, message) => {
-    const request = await apiClient.requestToJoin(gatheringId, message);
+  requestToJoin: async (gatheringId, message, boardCount = 0) => {
+    const request = await apiClient.requestToJoin(gatheringId, message, boardCount);
     set({
       myRequests: [request, ...get().myRequests],
       nearby: get().nearby.map(g =>
@@ -84,6 +100,35 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
       ),
     });
     return request;
+  },
+
+  updateMyBoards: async (gatheringId, boardCount) => {
+    const gathering = await apiClient.updateMyBoards(gatheringId, boardCount);
+    set({ mine: get().mine.map(g => (g.id === gatheringId ? gathering : g)) });
+    return gathering;
+  },
+
+  // Live totals from the server: patch the lists and tell any open detail screen
+  applyGatheringUpdate: payload => {
+    const patch = (g: Gathering): Gathering =>
+      g.id === payload.gatheringId
+        ? {
+            ...g,
+            status: payload.status,
+            memberCount: payload.memberCount,
+            boardCount: payload.boardCount,
+            shortOnBoards: payload.shortOnBoards,
+          }
+        : g;
+    const versions = get().updateVersions;
+    set({
+      mine: get().mine.map(patch),
+      nearby: get().nearby.map(patch),
+      updateVersions: {
+        ...versions,
+        [payload.gatheringId]: (versions[payload.gatheringId] ?? 0) + 1,
+      },
+    });
   },
 
   withdrawRequest: async requestId => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, Linking, Platform, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import { useGatheringStore } from '@/store/gatheringStore';
 import { useAuthStore } from '@/store/authStore';
 import {
   Avatar,
+  BoardStepper,
   Button,
   Card,
   Input,
@@ -17,7 +18,9 @@ import {
   SectionHeader,
   Tag,
   STATUS_LABELS,
+  boardsLabel,
   formatWindow,
+  playersLabel,
 } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
@@ -35,6 +38,9 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [joinBoards, setJoinBoards] = useState(0);
+  // Live updates for this gathering (someone joined, left or changed their boards)
+  const liveVersion = useGatheringStore(s => s.updateVersions[gatheringId] ?? 0);
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +60,14 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load]),
   );
+
+  // Reload when the server says the totals changed, so they stay current on screen
+  const seenVersion = useRef(liveVersion);
+  useEffect(() => {
+    if (liveVersion === seenVersion.current) return;
+    seenVersion.current = liveVersion;
+    load();
+  }, [liveVersion, load]);
 
   const run = async (key: string, action: () => Promise<unknown>, after?: () => void) => {
     setBusy(key);
@@ -88,6 +102,10 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
   const point = gathering.location;
   const reviewed = gathering.reviewedByMe ?? [];
   const leftToReview = gathering.members.filter(m => m.id !== myId && !reviewed.includes(m.id));
+  const me = gathering.members.find(m => m.id === myId);
+
+  const changeMyBoards = (boardCount: number) =>
+    run('boards', async () => setGathering(await store.updateMyBoards(gathering.id, boardCount)), () => {});
 
   const openMaps = () => {
     if (!point) return;
@@ -120,6 +138,22 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
                 : "The exact spot is shared once you're in."}
           </Text>
         </View>
+        <View style={styles.metaRow}>
+          <Icon name="checkerboard" size={16} color={colors.textSecondary} />
+          <Text style={styles.meta}>
+            {playersLabel(gathering.memberCount)} · {boardsLabel(gathering.boardCount)}
+          </Text>
+        </View>
+        {active && gathering.shortOnBoards && (
+          <View style={styles.short}>
+            <Icon name="checkerboard-plus" size={16} color={colors.warning} />
+            <Text style={styles.shortText}>
+              {gathering.boardCount === 0
+                ? 'No boards yet. If you have one, bring it along.'
+                : 'Could use another board. If you have one, bring it along.'}
+            </Text>
+          </View>
+        )}
         {gathering.note ? <Text style={styles.note}>{gathering.note}</Text> : null}
         {point && active && (
           <Button title="Directions" icon="navigation-variant" variant="outline" onPress={openMaps} style={styles.top} />
@@ -140,6 +174,17 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
           />
         ))}
       </View>
+
+      {gathering.isMember && active && me && (
+        <Card style={styles.section}>
+          <BoardStepper
+            value={me.boardCount}
+            onChange={changeMyBoards}
+            subtitle="Forgot yours, or found a spare? Change it here."
+            disabled={busy === 'boards'}
+          />
+        </Card>
+      )}
 
       {gathering.isMember && active && requests.length > 0 && (
         <View style={styles.section}>
@@ -184,12 +229,17 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
               onChangeText={setMessage}
               maxLength={300}
             />
+            <View style={styles.joinBoards}>
+              <BoardStepper value={joinBoards} onChange={setJoinBoards} />
+            </View>
             <Button
               title="Ask to join"
               icon="hand-wave-outline"
               loading={busy === 'join'}
               onPress={() =>
-                run('join', () => store.requestToJoin(gathering.id, message.trim() || undefined))
+                run('join', () =>
+                  store.requestToJoin(gathering.id, message.trim() || undefined, joinBoards),
+                )
               }
             />
           </Card>
@@ -279,7 +329,9 @@ function PersonRow({
         <Text style={styles.personName}>{person.fullName || person.username}</Text>
         <View style={styles.personTags}>
           {isHost && <Tag label="Host" color={colors.primary} style={styles.personTag} />}
-          {person.hasBoard && <Tag label="Has board" icon="checkerboard" style={styles.personTag} />}
+          {person.boardCount > 0 && (
+            <Tag label={boardsLabel(person.boardCount)} icon="checkerboard" style={styles.personTag} />
+          )}
         </View>
       </View>
       {rating ? <RatingBadge label={rating.label} rating={rating.rating} /> : <Tag label="Unrated" />}
@@ -300,6 +352,16 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.sm },
   meta: { ...typography.caption, color: colors.textSecondary, marginLeft: 6, flex: 1 },
   note: { ...typography.body, color: colors.textPrimary, marginTop: spacing.md },
+  short: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 8,
+    backgroundColor: colors.warning + '1A',
+  },
+  shortText: { ...typography.caption, color: colors.warning, marginLeft: 6, flex: 1 },
+  joinBoards: { marginBottom: spacing.md },
   hint: { ...typography.caption, color: colors.textSecondary, marginVertical: spacing.xs },
   cardTitle: { ...typography.h3, color: colors.textPrimary },
   quote: { ...typography.body, color: colors.textPrimary, fontStyle: 'italic', marginTop: spacing.sm },

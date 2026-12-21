@@ -10,6 +10,7 @@ import {
   Avatar,
   Button,
   Card,
+  Chip,
   EmptyState,
   GatheringCard,
   RatingBadge,
@@ -38,6 +39,8 @@ export default function GatheringsListScreen({ navigation }: Props) {
     withdrawRequest,
     isLoading,
     error,
+    onlyWithBoards,
+    setOnlyWithBoards,
   } = useGatheringStore();
   const { currentLocation, searchRadiusKm } = useLocationStore();
   const [tab, setTab] = useState<Tab>('nearby');
@@ -58,7 +61,9 @@ export default function GatheringsListScreen({ navigation }: Props) {
     } catch {
       // shown via `error`
     }
-  }, [currentLocation, searchRadiusKm, fetchMine, fetchRequests, fetchNearby]);
+    // onlyWithBoards: fetchNearby reads it, and changing it should refetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentLocation, searchRadiusKm, fetchMine, fetchRequests, fetchNearby, onlyWithBoards]);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,6 +112,12 @@ export default function GatheringsListScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('CreateGathering')}
           style={styles.host}
         />
+      )}
+      {tab === 'nearby' && (
+        <View style={styles.filters}>
+          <Chip label="All" active={!onlyWithBoards} onPress={() => setOnlyWithBoards(false)} />
+          <Chip label="Has boards" active={onlyWithBoards} onPress={() => setOnlyWithBoards(true)} />
+        </View>
       )}
     </>
   );
@@ -188,6 +199,12 @@ export default function GatheringsListScreen({ navigation }: Props) {
         ListEmptyComponent={
           error ? (
             <EmptyState icon="wifi-off" title="Couldn't load gatherings" subtitle={error} />
+          ) : tab === 'nearby' && onlyWithBoards ? (
+            <EmptyState
+              icon="grid-off"
+              title="No gatherings with a board nearby"
+              subtitle="Host one and bring a board, or show all gatherings."
+            />
           ) : tab === 'nearby' ? (
             <EmptyState
               icon="groups"
@@ -255,6 +272,7 @@ const styles = StyleSheet.create({
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },
   tabs: { marginBottom: spacing.md },
   host: { marginBottom: spacing.lg },
+  filters: { flexDirection: 'row', marginBottom: spacing.md },
   section: { marginTop: spacing.lg },
   hint: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.sm },
   empty: { ...typography.body, color: colors.textSecondary, marginVertical: spacing.md },

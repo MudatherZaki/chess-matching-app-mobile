@@ -16,13 +16,9 @@ export const RADIUS_OPTIONS_KM = [1, 2, 5, 10] as const;
 
 export const useLocationStore = create<
   LocationState & {
-    setAvailability: (
-      location: Location,
-      hasBoard: boolean,
-      expiresInHours?: number,
-    ) => Promise<void>;
+    setAvailability: (location: Location, expiresInHours?: number) => Promise<void>;
     setUnavailable: () => Promise<void>;
-    getNearbyUsers: (radiusKm: number, hasBoard?: boolean) => Promise<NearbyUsersResponse>;
+    getNearbyUsers: (radiusKm: number) => Promise<NearbyUsersResponse>;
     searchRadiusKm: number;
     setSearchRadius: (radiusKm: number) => void;
     clearError: () => void;
@@ -38,14 +34,13 @@ export const useLocationStore = create<
     set({ searchRadiusKm: radiusKm });
   },
 
-  setAvailability: async (location, hasBoard, expiresInHours = 4) => {
+  setAvailability: async (location, expiresInHours = 4) => {
     set({ isLoading: true, error: null });
     try {
       const response: SetAvailabilityResponse | undefined = await apiClient.setAvailability({
         isAvailable: true,
         latitude: location.latitude,
         longitude: location.longitude,
-        hasBoard,
         expiresInHours,
       });
 
@@ -55,13 +50,13 @@ export const useLocationStore = create<
         isLoading: false,
       });
 
-      // The beacon also updates the board flag and expiry on the profile. The
+      // The beacon also updates the expiry on the profile. The
       // expiry must be the new one: the profile subscription below re-derives
       // isAvailable from it, and a stale one from a past beacon turns this one off
       const availabilityExpiresAt =
         response?.expiresAt ?? new Date(Date.now() + expiresInHours * 3_600_000).toISOString();
       const { user, updateUser } = useAuthStore.getState();
-      if (user) updateUser({ ...user, hasBoard, isAvailable: true, availabilityExpiresAt });
+      if (user) updateUser({ ...user, isAvailable: true, availabilityExpiresAt });
     } catch (error: any) {
       const message = error.response?.data?.message || 'Failed to set availability';
       set({ error: message, isLoading: false });
@@ -76,7 +71,6 @@ export const useLocationStore = create<
         isAvailable: false,
         latitude: 0,
         longitude: 0,
-        hasBoard: false,
       });
 
       set({
@@ -93,10 +87,10 @@ export const useLocationStore = create<
     }
   },
 
-  getNearbyUsers: async (radiusKm, hasBoard) => {
+  getNearbyUsers: async radiusKm => {
     set({ isLoading: true, error: null });
     try {
-      const response = await apiClient.getNearbyUsers(radiusKm, hasBoard);
+      const response = await apiClient.getNearbyUsers(radiusKm);
       set({ isLoading: false });
       return { ...response, users: response.users || [] };
     } catch (error: any) {
