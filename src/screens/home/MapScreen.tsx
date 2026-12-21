@@ -41,7 +41,6 @@ export default function MapScreen({ navigation }: Props) {
   const {
     isAvailable,
     currentLocation,
-    beaconPlace,
     getNearbyUsers,
     isLoading,
     error,
@@ -161,7 +160,6 @@ export default function MapScreen({ navigation }: Props) {
       <ScanCard
         players={sorted}
         isAvailable={isAvailable}
-        beaconPlace={beaconPlace}
         onPress={() => navigation.navigate('SetAvailability')}
       />
       {outgoing ? <OutgoingQuickMatchCard request={outgoing} onCancel={cancelQuickMatch} /> : null}
@@ -270,12 +268,10 @@ export default function MapScreen({ navigation }: Props) {
 function ScanCard({
   players,
   isAvailable,
-  beaconPlace,
   onPress,
 }: {
   players: NearbyUser[];
   isAvailable: boolean;
-  beaconPlace: string | null;
   onPress: () => void;
 }) {
   const pulse = useRef(new Animated.Value(0)).current;
@@ -347,14 +343,6 @@ function ScanCard({
         )}
       </View>
 
-      {isAvailable && beaconPlace ? (
-        <View style={styles.beaconLive}>
-          <Icon name="broadcast" size={14} color={colors.primary} />
-          <Text style={styles.beaconLiveText} numberOfLines={1}>
-            You're live at {beaconPlace}
-          </Text>
-        </View>
-      ) : null}
       {!isAvailable && (
         <View style={styles.beaconCta}>
           <Icon name="broadcast" size={16} color={colors.textInverse} />
@@ -489,8 +477,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginTop: spacing.md,
   },
-  beaconLive: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
-  beaconLiveText: { ...typography.caption, fontWeight: '700', color: colors.primary, marginLeft: 6, flex: 1 },
   beaconCtaText: {
     ...typography.caption,
     fontWeight: '800',

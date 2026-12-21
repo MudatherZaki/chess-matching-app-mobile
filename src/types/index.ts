@@ -13,8 +13,6 @@ export interface User {
   bio?: string;
   isAvailable: boolean;
   availabilityExpiresAt?: string;
-  // The public place your beacon is at, while it's live
-  beaconPlaceName?: string;
   fideId?: string;
   fideRating?: number;
   chessCom?: ChessRating;
@@ -116,43 +114,21 @@ export interface Location {
 
 export interface SetAvailabilityRequest {
   isAvailable: boolean;
-  // Your GPS position; the server checks the place is near it
   latitude: number;
   longitude: number;
   expiresInHours?: number;
-  // The public place you're at (PublicPlace.ref), required to go live
-  placeRef?: string;
 }
 
 export interface SetAvailabilityResponse {
   isAvailable: boolean;
   expiresAt: string;
   location: Location;
-  place?: PublicPlace;
-}
-
-// A named public place (from OpenStreetMap) a beacon can be dropped at, so
-// people who quick match always meet somewhere public
-export interface PublicPlace {
-  ref: string;
-  name: string;
-  kind: string; // Cafe, Park, Library...
-  latitude: number;
-  longitude: number;
-  distanceMeters: number;
-}
-
-export interface PublicPlacesResponse {
-  places: PublicPlace[];
-  radiusMeters: number;
 }
 
 // Nearby Users
 export interface NearbyUser extends UserPublicProfile {
   distanceKm: number;
   availableUntil?: string;
-  // Kind of public place their beacon is at; the place itself shows once matched
-  placeKind?: string;
 }
 
 export interface NearbyUsersResponse {
@@ -332,7 +308,7 @@ export interface UserAvailabilityChangedPayload {
 }
 
 // Quick match: ask a player whose beacon is live to play now. Accepting starts
-// a gathering at their public place with both of you in it.
+// a gathering where their beacon is, with both of you in it.
 export type QuickMatchStatus = 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled';
 
 export interface QuickMatch {
@@ -340,7 +316,6 @@ export interface QuickMatch {
   sender: GatheringPerson;
   recipient: GatheringPerson;
   distanceKm: number;
-  placeKind?: string;
   status: QuickMatchStatus;
   expiresAt: string;
   createdAt: string;

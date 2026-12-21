@@ -241,7 +241,7 @@ const AppTabNavigator = () => {
         // The server switches your own beacon off once you're matched
         if (userId === myId && !isAvailable) {
           const { user, updateUser } = useAuthStore.getState();
-          if (user) updateUser({ ...user, isAvailable: false, beaconPlaceName: undefined });
+          if (user) updateUser({ ...user, isAvailable: false });
         }
         beaconChanged(userId, isAvailable);
       },

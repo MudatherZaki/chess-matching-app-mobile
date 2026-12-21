@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GatheringsStackParamList } from '@/types';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
-import { BoardStepper, Button, Card, Chip, Input, SectionHeader } from '@/components';
+import { BoardStepper, Button, Card, Chip, Input, SafetyNote, SectionHeader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
@@ -90,6 +90,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
         maxLength={120}
       />
 
+      <SafetyNote />
       <SectionHeader title="Spot on the map" icon="map-marker-outline" />
       <Text style={styles.hint}>
         Tap or drag the pin. People nearby only see a rough area until they're in.

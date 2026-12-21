@@ -16,7 +16,6 @@ import {
   LichessAuthorizeResponse,
   LinkedAccount,
   NearbyUsersResponse,
-  PublicPlacesResponse,
   QuickMatch,
   QuickMatchesResponse,
 } from '@/types';
@@ -255,14 +254,6 @@ class ApiClient {
 
   async setAvailability(data: SetAvailabilityRequest) {
     const response = await this.instance.post('/api/v1/availability/set', data);
-    return response.data;
-  }
-
-  // Public places close enough to drop a beacon at
-  async getPublicPlaces(latitude: number, longitude: number): Promise<PublicPlacesResponse> {
-    const response = await this.instance.get('/api/v1/availability/places', {
-      params: { latitude, longitude },
-    });
     return response.data;
   }
 

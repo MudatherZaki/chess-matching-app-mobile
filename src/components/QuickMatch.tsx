@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Button from './Button';
 import BoardStepper, { boardsLabel } from './BoardStepper';
 import { Avatar, RatingBadge } from './Avatar';
+import SafetyNote from './SafetyNote';
 import { GatheringPerson, Location, NearbyUser, QuickMatch } from '@/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { ratingUtils } from '@/utils';
@@ -59,7 +60,7 @@ function Sheet({ visible, onClose, children }: { visible: boolean; onClose?: () 
 
 /**
  * "Play now?" sheet for a player on the Radar. Sends them a quick match
- * request; if they accept, you meet at the public place their beacon is at.
+ * request; if they accept, you meet where their beacon is.
  */
 export function SendQuickMatchSheet({
   player,
@@ -95,12 +96,12 @@ export function SendQuickMatchSheet({
           <Text style={styles.label}>Quick match</Text>
           <PersonRow person={player} sub={`${formatDistance(player.distanceKm)} away`} />
           <View style={styles.note}>
-            <Icon name="map-marker-check-outline" size={16} color={colors.secondary} />
+            <Icon name="map-marker-outline" size={16} color={colors.secondary} />
             <Text style={styles.noteText}>
-              They're at a {player.placeKind?.toLowerCase() || 'public place'}. If they accept, you'll
-              meet there and see where it is.
+              If they accept, you'll go to them. You'll see exactly where once matched.
             </Text>
           </View>
+          <SafetyNote />
           <BoardStepper value={boards} onChange={setBoards} />
           <Button title="Ask to play now" icon="lightning-bolt" size="lg" onPress={send} loading={sending} style={styles.cta} />
           <Text style={styles.fine}>They have 2 minutes to answer.</Text>
@@ -112,7 +113,7 @@ export function SendQuickMatchSheet({
 
 /**
  * Pops up when someone nearby asks you to play now. Accepting starts a
- * gathering at your beacon's place with the two of you.
+ * gathering where your beacon is, with the two of you.
  */
 export function IncomingQuickMatchPrompt({
   request,
@@ -159,9 +160,10 @@ export function IncomingQuickMatchPrompt({
       </View>
       <PersonRow person={sender} sub={`${formatDistance(request.distanceKm)} away · ${theirBoards}`} />
       <View style={styles.note}>
-        <Icon name="map-marker-check-outline" size={16} color={colors.secondary} />
-        <Text style={styles.noteText}>They'll come to you at your beacon's place.</Text>
+        <Icon name="map-marker-outline" size={16} color={colors.secondary} />
+        <Text style={styles.noteText}>They'll come to where your beacon is.</Text>
       </View>
+      <SafetyNote />
       <BoardStepper value={boards} onChange={setBoards} title="Boards you have with you" />
       <View style={styles.actions}>
         <Button

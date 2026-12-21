@@ -6,7 +6,6 @@ import {
   Location,
   LocationState,
   NearbyUsersResponse,
-  PublicPlace,
   SetAvailabilityResponse,
   User,
 } from '@/types';
@@ -18,10 +17,7 @@ export const RADIUS_OPTIONS_KM = [1, 2, 5, 10] as const;
 
 export const useLocationStore = create<
   LocationState & {
-    // The public place your beacon is at, while it's live
-    beaconPlace: string | null;
-    // Your GPS position, and the public place you're at
-    setAvailability: (location: Location, place: PublicPlace, expiresInHours?: number) => Promise<void>;
+    setAvailability: (location: Location, expiresInHours?: number) => Promise<void>;
     setUnavailable: () => Promise<void>;
     setCurrentLocation: (location: Location) => void;
     getNearbyUsers: (radiusKm: number, position?: Location | null) => Promise<NearbyUsersResponse>;
@@ -38,7 +34,6 @@ export const useLocationStore = create<
     set({ lastBeaconChange: { userId, isAvailable, at: Date.now() } }),
 
   currentLocation: null,
-  beaconPlace: null,
   isAvailable: false,
   isLoading: false,
   error: null,
@@ -50,7 +45,7 @@ export const useLocationStore = create<
 
   setCurrentLocation: location => set({ currentLocation: location }),
 
-  setAvailability: async (location, place, expiresInHours = 4) => {
+  setAvailability: async (location, expiresInHours = 4) => {
     set({ isLoading: true, error: null });
     try {
       const response: SetAvailabilityResponse | undefined = await apiClient.setAvailability({
@@ -58,12 +53,10 @@ export const useLocationStore = create<
         latitude: location.latitude,
         longitude: location.longitude,
         expiresInHours,
-        placeRef: place.ref,
       });
 
       set({
         currentLocation: location,
-        beaconPlace: response?.place?.name ?? place.name,
         isAvailable: true,
         isLoading: false,
       });
@@ -74,14 +67,7 @@ export const useLocationStore = create<
       const availabilityExpiresAt =
         response?.expiresAt ?? new Date(Date.now() + expiresInHours * 3_600_000).toISOString();
       const { user, updateUser } = useAuthStore.getState();
-      if (user) {
-        updateUser({
-          ...user,
-          isAvailable: true,
-          availabilityExpiresAt,
-          beaconPlaceName: response?.place?.name ?? place.name,
-        });
-      }
+      if (user) updateUser({ ...user, isAvailable: true, availabilityExpiresAt });
     } catch (error: any) {
       const message = error.response?.data?.message || 'Failed to set availability';
       set({ error: message, isLoading: false });
@@ -100,12 +86,11 @@ export const useLocationStore = create<
 
       set({
         isAvailable: false,
-        beaconPlace: null,
         isLoading: false,
       });
 
       const { user, updateUser } = useAuthStore.getState();
-      if (user) updateUser({ ...user, isAvailable: false, beaconPlaceName: undefined });
+      if (user) updateUser({ ...user, isAvailable: false });
     } catch (error: any) {
       const message = error.response?.data?.message || 'Failed to set unavailable';
       set({ error: message, isLoading: false });
@@ -138,13 +123,7 @@ const beaconLive = (user: User | null) =>
 // The profile is the server's record of your beacon, so whenever it loads (sign-in,
 // app restart) or changes, the beacon status follows it
 useAuthStore.subscribe((state, prev) => {
-  if (state.user !== prev.user) {
-    const live = beaconLive(state.user);
-    useLocationStore.setState({
-      isAvailable: live,
-      beaconPlace: live ? state.user?.beaconPlaceName ?? null : null,
-    });
-  }
+  if (state.user !== prev.user) useLocationStore.setState({ isAvailable: beaconLive(state.user) });
 });
 
 /**

@@ -52,7 +52,7 @@ export default function UserCard({
             <Icon name="navigation-variant" size={14} color={colors.textSecondary} />
             <Text style={styles.distance}>{formatDistance(user.distanceKm)} away</Text>
             <Text style={styles.username} numberOfLines={1}>
-              {user.placeKind ? ` • at a ${user.placeKind.toLowerCase()}` : ` • @${user.username}`}
+              {' '}• @{user.username}
             </Text>
           </View>
         </View>
