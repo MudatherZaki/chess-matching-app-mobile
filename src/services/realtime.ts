@@ -11,6 +11,9 @@ import {
   JoinRequestReceivedPayload,
   JoinRequestResolvedPayload,
   MemberJoinedPayload,
+  QuickMatch,
+  QuickMatchResolvedPayload,
+  UserAvailabilityChangedPayload,
 } from '@/types';
 
 export interface RealtimeHandlers {
@@ -18,6 +21,11 @@ export interface RealtimeHandlers {
   onJoinRequestResolved?: (payload: JoinRequestResolvedPayload) => void;
   onMemberJoined?: (payload: MemberJoinedPayload) => void;
   onGatheringUpdated?: (payload: GatheringUpdatedPayload) => void;
+  onUserAvailabilityChanged?: (payload: UserAvailabilityChangedPayload) => void;
+  onQuickMatchReceived?: (payload: QuickMatch) => void;
+  onQuickMatchResolved?: (payload: QuickMatchResolvedPayload) => void;
+  // After a dropped connection comes back, so missed events can be caught up on
+  onReconnected?: () => void;
 }
 
 let connection: HubConnection | null = null;
@@ -52,10 +60,19 @@ export async function startRealtime(handlers: RealtimeHandlers) {
   on('JoinRequestResolved', handlers.onJoinRequestResolved);
   on('MemberJoined', handlers.onMemberJoined);
   on('GatheringUpdated', handlers.onGatheringUpdated);
+  on('UserAvailabilityChanged', handlers.onUserAvailabilityChanged);
+  on('QuickMatchReceived', handlers.onQuickMatchReceived);
+  on('QuickMatchResolved', handlers.onQuickMatchResolved);
+  if (handlers.onReconnected) {
+    const onReconnected = handlers.onReconnected;
+    connection.onreconnected(() => {
+      onReconnected();
+    });
+  }
 
   // Sent by the hub but not used by the app yet; a handler keeps SignalR from
   // warning "No client method with the name ... found" on each one
-  for (const unused of ['UserAvailabilityChanged', 'UserCameOnline', 'UserWentOffline', 'MessageReceived']) {
+  for (const unused of ['UserCameOnline', 'UserWentOffline']) {
     connection.on(unused, () => {});
   }
 

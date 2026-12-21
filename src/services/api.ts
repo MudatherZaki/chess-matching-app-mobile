@@ -15,6 +15,10 @@ import {
   ReviewListResponse,
   LichessAuthorizeResponse,
   LinkedAccount,
+  NearbyUsersResponse,
+  PublicPlacesResponse,
+  QuickMatch,
+  QuickMatchesResponse,
 } from '@/types';
 import { USE_MOCK_DATA, isMockId, mockApi } from '@/mocks';
 
@@ -254,15 +258,65 @@ class ApiClient {
     return response.data;
   }
 
-  async getNearbyUsers(radiusKm: number, limit: number = 20) {
+  // Public places close enough to drop a beacon at
+  async getPublicPlaces(latitude: number, longitude: number): Promise<PublicPlacesResponse> {
+    const response = await this.instance.get('/api/v1/availability/places', {
+      params: { latitude, longitude },
+    });
+    return response.data;
+  }
+
+  // Players with a live beacon near a point: your position when given, else your beacon
+  async getNearbyUsers(
+    radiusKm: number,
+    position?: { latitude: number; longitude: number } | null,
+    limit: number = 50,
+  ): Promise<NearbyUsersResponse> {
     const request = this.instance.get('/api/v1/availability/nearby', {
       params: {
         radiusKm,
         limit,
+        latitude: position?.latitude,
+        longitude: position?.longitude,
       },
     });
     if (!USE_MOCK_DATA) return (await request).data;
     return withMocks(request, 'users', mockApi.nearbyUsers(radiusKm), limit);
+  }
+
+  // ===== QUICK MATCH ENDPOINTS =====
+
+  async sendQuickMatch(
+    recipientId: string,
+    boardCount: number,
+    position: { latitude: number; longitude: number },
+  ): Promise<QuickMatch> {
+    const response = await this.instance.post('/api/v1/quick-matches', {
+      recipientId,
+      boardCount,
+      latitude: position.latitude,
+      longitude: position.longitude,
+    });
+    return response.data;
+  }
+
+  async getMyQuickMatches(): Promise<QuickMatchesResponse> {
+    const response = await this.instance.get('/api/v1/quick-matches/mine');
+    return response.data;
+  }
+
+  async acceptQuickMatch(id: string, boardCount: number): Promise<QuickMatch> {
+    const response = await this.instance.post(`/api/v1/quick-matches/${id}/accept`, { boardCount });
+    return response.data;
+  }
+
+  async declineQuickMatch(id: string): Promise<QuickMatch> {
+    const response = await this.instance.post(`/api/v1/quick-matches/${id}/decline`, {});
+    return response.data;
+  }
+
+  async cancelQuickMatch(id: string): Promise<void> {
+    await this.instance.post(`/api/v1/quick-matches/${id}/cancel`, {});
   }
 
   // ===== GATHERING ENDPOINTS =====

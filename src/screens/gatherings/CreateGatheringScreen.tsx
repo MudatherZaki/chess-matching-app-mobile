@@ -24,6 +24,7 @@ const DURATION_OPTIONS = [1, 2, 3, 4];
 export default function CreateGatheringScreen({ navigation }: Props) {
   const createGathering = useGatheringStore(s => s.createGathering);
   const currentLocation = useLocationStore(s => s.currentLocation);
+  const setCurrentLocation = useLocationStore(s => s.setCurrentLocation);
 
   const [venueName, setVenueName] = useState('');
   const [note, setNote] = useState('');
@@ -35,19 +36,21 @@ export default function CreateGatheringScreen({ navigation }: Props) {
   const [boards, setBoards] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  // Start the pin where you are; you can then drag or tap to move it
+  // Start the pin where you are now (the last known spot may be old); you can
+  // then drag or tap to move it
   useEffect(() => {
-    if (currentLocation) return;
     (async () => {
       if (await requestLocationPermission()) {
         try {
-          setPin(await getCurrentLocation());
+          const here = await getCurrentLocation();
+          setPin(here);
+          setCurrentLocation(here);
         } catch {
-          // keep the default pin
+          // keep the last known or default pin
         }
       }
     })();
-  }, [currentLocation]);
+  }, [setCurrentLocation]);
 
   const startsAt = new Date(Date.now() + startIn * 60_000);
   const endsAt = new Date(startsAt.getTime() + hours * 3_600_000);
@@ -96,6 +99,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
           provider={PROVIDER_DEFAULT}
           style={styles.map}
           region={{ ...pin, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
+          showsUserLocation
           onPress={e => setPin(e.nativeEvent.coordinate)}>
           <Marker
             coordinate={pin}

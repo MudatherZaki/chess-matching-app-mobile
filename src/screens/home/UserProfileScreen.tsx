@@ -3,14 +3,27 @@ import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList, ReviewListResponse, UserPublicProfile } from '@/types';
 import { apiClient } from '@/services/api';
-import { Avatar, RatingBadge, Card, LinkedAccountCard, LoadingSpinner, Tag } from '@/components';
+import {
+  Avatar,
+  RatingBadge,
+  Card,
+  LinkedAccountCard,
+  LoadingSpinner,
+  Tag,
+  Button,
+  SendQuickMatchSheet,
+} from '@/components';
+import { useQuickMatchStore } from '@/store/quickMatchStore';
+import { locateMe } from '@/store/locationStore';
 import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'UserProfile'>;
 
 export default function UserProfileScreen({ route }: Props) {
-  const { userId } = route.params;
+  const { userId, player } = route.params;
+  const { outgoing, send } = useQuickMatchStore();
+  const [askToPlay, setAskToPlay] = useState(false);
 
   const [profile, setProfile] = useState<UserPublicProfile | null>(null);
   const [reviews, setReviews] = useState<ReviewListResponse | null>(null);
@@ -43,6 +56,15 @@ export default function UserProfileScreen({ route }: Props) {
         <Avatar photoUrl={profile.photoUrl} username={profile.username} size={80} />
         <Text style={styles.name}>{profile.fullName || profile.username}</Text>
         <Text style={styles.username}>@{profile.username}</Text>
+        {player ? (
+          <Button
+            title={outgoing?.recipient.id === userId ? 'Asked to play' : 'Play now'}
+            icon="lightning-bolt"
+            onPress={() => setAskToPlay(true)}
+            disabled={!!outgoing}
+            style={styles.play}
+          />
+        ) : null}
       </View>
 
       {profile.bio ? (
@@ -105,6 +127,17 @@ export default function UserProfileScreen({ route }: Props) {
           </Text>
         )}
       </Card>
+
+      <SendQuickMatchSheet
+        player={askToPlay ? player ?? null : null}
+        getPosition={async () => {
+          const here = await locateMe();
+          if (!here) throw new Error('Turn on location so they can see how far away you are.');
+          return here;
+        }}
+        onSend={(p, boards, at) => send(p.id, boards, at)}
+        onClose={() => setAskToPlay(false)}
+      />
     </ScrollView>
   );
 }
@@ -115,6 +148,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: spacing.lg },
   name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.md },
   username: { ...typography.body, color: colors.textSecondary, marginTop: 2 },
+  play: { marginTop: spacing.md, alignSelf: 'stretch' },
   section: { marginBottom: spacing.md },
   sectionTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: spacing.sm },
   bio: { ...typography.body, color: colors.textPrimary },
