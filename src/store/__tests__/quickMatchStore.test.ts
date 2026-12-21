@@ -1,3 +1,5 @@
+export {};
+
 jest.mock('@services/api', () => ({
   apiClient: {
     sendQuickMatch: jest.fn(),
