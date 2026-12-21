@@ -10,10 +10,11 @@ import {
   User,
 } from '@/types';
 
-// Single source of truth for the selectable search radii, shared by the
-// Radar screen's cycle button and the Profile screen's segmented control so
-// the two can't silently drift out of sync with each other.
-export const RADIUS_OPTIONS_KM = [1, 2, 5, 10] as const;
+// Quick picks for the search radius, shared by the Radar and Profile screens'
+// radius picker. Players can also type their own, up to MAX_RADIUS_KM (the
+// server's limit).
+export const RADIUS_OPTIONS_KM = [5, 10, 25, 50, 100] as const;
+export const MAX_RADIUS_KM = 200;
 
 export const useLocationStore = create<
   LocationState & {

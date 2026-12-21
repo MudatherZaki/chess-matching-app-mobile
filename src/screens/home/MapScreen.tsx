@@ -14,7 +14,7 @@ import MapView, { Marker, Circle, PROVIDER_DEFAULT } from 'react-native-maps';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList, Location, NearbyUser } from '@/types';
-import { useLocationStore, RADIUS_OPTIONS_KM, locateMe } from '@/store/locationStore';
+import { useLocationStore, locateMe } from '@/store/locationStore';
 import { useQuickMatchStore } from '@/store/quickMatchStore';
 import {
   AppHeader,
@@ -24,6 +24,7 @@ import {
   SegmentedControl,
   SendQuickMatchSheet,
   OutgoingQuickMatchCard,
+  RadiusPicker,
 } from '@/components';
 import { colors, spacing, typography, radius } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
@@ -119,15 +120,12 @@ export default function MapScreen({ navigation }: Props) {
   );
 
 
-  const cycleRadius = () => {
-    const i = RADIUS_OPTIONS_KM.indexOf(searchRadiusKm as (typeof RADIUS_OPTIONS_KM)[number]);
-    setSearchRadius(RADIUS_OPTIONS_KM[(i + 1) % RADIUS_OPTIONS_KM.length]);
-  };
+  const [pickingRadius, setPickingRadius] = useState(false);
 
   const controls = (
     <View>
       <View style={styles.locationRow}>
-        <TouchableOpacity style={styles.locationPill} onPress={cycleRadius} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.locationPill} onPress={() => setPickingRadius(true)} activeOpacity={0.8}>
           <Icon name="map-marker-outline" size={18} color={colors.primary} />
           <Text style={styles.locationText} numberOfLines={1}>
             {currentLocation?.address || 'Your area'}
@@ -255,6 +253,12 @@ export default function MapScreen({ navigation }: Props) {
         />
       )}
 
+      <RadiusPicker
+        visible={pickingRadius}
+        value={searchRadiusKm}
+        onChange={setSearchRadius}
+        onClose={() => setPickingRadius(false)}
+      />
       <SendQuickMatchSheet
         player={playWith}
         getPosition={position}
