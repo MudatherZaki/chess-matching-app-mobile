@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/store/authStore';
 import { useGatheringStore } from '@/store/gatheringStore';
+import { useTourStore } from '@/store/tourStore';
 import { startRealtime, stopRealtime } from '@/services/realtime';
 import {
   RootStackParamList,
@@ -26,6 +27,7 @@ import {
 } from '@/types';
 import { colors, fonts } from '@/theme';
 import { LoadingSpinner, JoinedBanner } from '@/components';
+import AppTour from '@/components/AppTour';
 
 // Auth screens
 import LoginScreen from '@/screens/auth/LoginScreen';
@@ -57,6 +59,9 @@ import AboutScreen from '@/screens/settings/AboutScreen';
 const RadarScreen = requireVerifiedEmail(MapScreen, 'See players near you');
 const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, 'Join gatherings near you');
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+// Tab bar height above the home-indicator inset
+const TAB_BAR_HEIGHT = 68;
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -191,6 +196,15 @@ const AppTabNavigator = () => {
       params: { screen: 'GatheringDetail', params: { gatheringId }, initial: false },
     });
   }, []);
+  const showTab = useCallback((tab: keyof AppTabParamList) => {
+    if (navigationRef.isReady()) navigationRef.navigate('App', { screen: tab });
+  }, []);
+  const startTourIfNew = useTourStore(s => s.startIfNew);
+
+  // First time in the app: walk the user around the tabs
+  useEffect(() => {
+    startTourIfNew();
+  }, [startTourIfNew]);
 
   // Load join requests up front so the Gatherings badge is accurate, then keep
   // it current over the live connection. GatheringsListScreen retries and
@@ -234,7 +248,7 @@ const AppTabNavigator = () => {
           tabBarStyle: {
             backgroundColor: colors.surface,
             borderTopColor: colors.borderLight,
-            height: 68 + bottom,
+            height: TAB_BAR_HEIGHT + bottom,
             paddingTop: 8,
             paddingBottom: 10 + bottom,
           },
@@ -276,6 +290,7 @@ const AppTabNavigator = () => {
         />
       </AppTabs.Navigator>
       <JoinedBanner joined={joined} onPress={openGathering} onDismiss={dismissJoined} />
+      <AppTour tabBarHeight={TAB_BAR_HEIGHT} onShowTab={showTab} />
     </View>
   );
 };

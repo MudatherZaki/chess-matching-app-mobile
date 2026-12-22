@@ -4,6 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { SettingsStackParamList } from '@/types';
 import { useAuthStore } from '@/store/authStore';
+import { useTourStore } from '@/store/tourStore';
 import { AppHeader, Button, Card, IconTile, SectionHeader } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 
@@ -19,6 +20,7 @@ interface Row {
 
 export default function SettingsScreen({ navigation }: Props) {
   const { logout, user } = useAuthStore();
+  const startTour = useTourStore(s => s.start);
 
   const handleLogout = () => {
     Alert.alert('Log out', 'Are you sure you want to log out?', [
@@ -71,6 +73,13 @@ export default function SettingsScreen({ navigation }: Props) {
       icon: 'chess-knight',
       color: colors.warning,
       rows: [
+        {
+          icon: 'map-marker-path',
+          color: colors.primary,
+          label: 'Take the tour',
+          sub: 'A quick walk around the app',
+          onPress: startTour,
+        },
         {
           icon: 'information-outline',
           color: colors.secondary,
