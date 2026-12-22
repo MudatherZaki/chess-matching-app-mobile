@@ -5,6 +5,7 @@ import Input from './Input';
 import { Chip } from './UI';
 import { colors, radius, spacing, typography } from '@/theme';
 import { MAX_RADIUS_KM, RADIUS_OPTIONS_KM } from '@/store/locationStore';
+import { t } from '@/i18n';
 
 /**
  * How far to look for players and gatherings: a few common distances, or
@@ -39,7 +40,7 @@ export default function RadiusPicker({
   const applyCustom = () => {
     const km = Math.round(Number(custom.replace(',', '.')));
     if (!Number.isFinite(km) || km < 1 || km > MAX_RADIUS_KM) {
-      setError(`Enter a distance from 1 to ${MAX_RADIUS_KM} km`);
+      setError(t('radius.rangeError', { max: MAX_RADIUS_KM }));
       return;
     }
     pick(km);
@@ -50,20 +51,20 @@ export default function RadiusPicker({
       <View style={styles.backdrop}>
         <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card}>
-          <Text style={styles.title}>Search radius</Text>
+          <Text style={styles.title}>{t('radius.title')}</Text>
           <Text style={styles.sub}>
-            How far from you to look. {value} km covers about {value * 2} km across.
+            {t('radius.explain', { km: value, across: value * 2 })}
           </Text>
           <View style={styles.chips}>
             {RADIUS_OPTIONS_KM.map(km => (
               <View key={km} style={styles.chip}>
-                <Chip label={`${km} km`} active={value === km} onPress={() => pick(km)} />
+                <Chip label={t('common.km', { km })} active={value === km} onPress={() => pick(km)} />
               </View>
             ))}
           </View>
           <Input
-            label="Or type your own (km)"
-            placeholder={`1 to ${MAX_RADIUS_KM}`}
+            label={t('radius.custom')}
+            placeholder={t('radius.placeholder', { max: MAX_RADIUS_KM })}
             keyboardType="number-pad"
             value={custom}
             onChangeText={text => {
@@ -75,7 +76,7 @@ export default function RadiusPicker({
             maxLength={3}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Button title="Use this distance" onPress={applyCustom} disabled={!custom} style={styles.apply} />
+          <Button title={t('radius.use')} onPress={applyCustom} disabled={!custom} style={styles.apply} />
         </View>
       </View>
     </Modal>

@@ -17,6 +17,7 @@ import { useQuickMatchStore } from '@/store/quickMatchStore';
 import { locateMe } from '@/store/locationStore';
 import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'UserProfile'>;
 
@@ -35,7 +36,7 @@ export default function UserProfileScreen({ route }: Props) {
         const data = await apiClient.getUserProfile(userId);
         setProfile(data);
       } catch {
-        Alert.alert('Error', 'Could not load this profile.');
+        Alert.alert(t('common.error'), t('player.couldntLoad'));
       } finally {
         setLoading(false);
       }
@@ -47,7 +48,7 @@ export default function UserProfileScreen({ route }: Props) {
       .catch(() => {});
   }, [userId]);
 
-  if (loading) return <LoadingSpinner message="Loading profile..." />;
+  if (loading) return <LoadingSpinner message={t('player.loading')} />;
   if (!profile) return null;
 
   return (
@@ -58,7 +59,7 @@ export default function UserProfileScreen({ route }: Props) {
         <Text style={styles.username}>@{profile.username}</Text>
         {player ? (
           <Button
-            title={outgoing?.recipient.id === userId ? 'Asked to play' : 'Play now'}
+            title={outgoing?.recipient.id === userId ? t('player.askedToPlay') : t('player.playNow')}
             icon="lightning-bolt"
             onPress={() => setAskToPlay(true)}
             disabled={!!outgoing}
@@ -75,7 +76,7 @@ export default function UserProfileScreen({ route }: Props) {
 
       {(profile.fideRating || profile.chessComRating || profile.lichessRating) && (
         <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>Ratings</Text>
+          <Text style={styles.sectionTitle}>{t('player.ratings')}</Text>
           <View style={styles.badgeRow}>
             <RatingBadge label="FIDE" rating={profile.fideRating} />
             <RatingBadge label="Chess.com" rating={profile.chessComRating} />
@@ -91,21 +92,21 @@ export default function UserProfileScreen({ route }: Props) {
       ))}
 
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>What people say</Text>
+        <Text style={styles.sectionTitle}>{t('player.whatPeopleSay')}</Text>
         {reviews && reviews.count > 0 ? (
           <>
             <View style={styles.badgeRow}>
-              {reviews.tagCounts.map(t => (
+              {reviews.tagCounts.map(tc => (
                 <Tag
-                  key={t.tag}
-                  label={`${REVIEW_TAG_LABELS[t.tag]} · ${t.count}`}
+                  key={tc.tag}
+                  label={`${REVIEW_TAG_LABELS[tc.tag]} · ${tc.count}`}
                   color={colors.primary}
                   style={styles.reviewTag}
                 />
               ))}
               {reviews.noShowCount > 0 && (
                 <Tag
-                  label={`Missed ${reviews.noShowCount} meetup${reviews.noShowCount > 1 ? 's' : ''}`}
+                  label={t('player.missedMeetups', { count: reviews.noShowCount })}
                   color={colors.danger}
                   style={styles.reviewTag}
                 />
@@ -123,7 +124,7 @@ export default function UserProfileScreen({ route }: Props) {
           </>
         ) : (
           <Text style={styles.helperText}>
-            No reviews yet. They appear after people meet up at a gathering.
+            {t('player.noReviews')}
           </Text>
         )}
       </Card>
@@ -132,7 +133,7 @@ export default function UserProfileScreen({ route }: Props) {
         player={askToPlay ? player ?? null : null}
         getPosition={async () => {
           const here = await locateMe();
-          if (!here) throw new Error('Turn on location so they can see how far away you are.');
+          if (!here) throw new Error(t('quickMatch.needLocation'));
           return here;
         }}
         onSend={(p, boards, at) => send(p.id, boards, at)}

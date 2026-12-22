@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useAuthStore } from '@/store/authStore';
 import { colors, spacing, typography } from '@/theme';
 import Button from './Button';
+import { t } from '@/i18n';
 
 // Players who haven't confirmed their email can't meet anyone yet; the server
 // answers these screens' requests with 403 EmailNotVerified
@@ -17,17 +18,17 @@ export function EmailGate({ title }: { title: string }) {
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>
-        Confirm your email first. We sent you a 6-digit code when you signed up.
+        {t('emailGate.body')}
       </Text>
-      <Button title="Enter Code" onPress={() => setVerifyEmailLater(false)} style={styles.button} />
+      <Button title={t('emailGate.enterCode')} onPress={() => setVerifyEmailLater(false)} style={styles.button} />
     </View>
   );
 }
 
-export function requireVerifiedEmail<P extends object>(Screen: ComponentType<P>, title: string) {
+export function requireVerifiedEmail<P extends object>(Screen: ComponentType<P>, title: () => string) {
   return function VerifiedOnly(props: P) {
     const unverified = useAuthStore(s => s.user?.emailVerified === false);
-    return unverified ? <EmailGate title={title} /> : <Screen {...props} />;
+    return unverified ? <EmailGate title={title()} /> : <Screen {...props} />;
   };
 }
 

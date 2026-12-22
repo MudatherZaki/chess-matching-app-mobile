@@ -15,6 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button, Input, BrandMark } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { validationUtils } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
@@ -59,10 +60,10 @@ export default function RegisterScreen({ navigation }: Props) {
 
   const handleRegister = async () => {
     const errors: typeof fieldErrors = {};
-    if (!validationUtils.isValidEmail(form.email)) errors.email = 'Enter a valid email';
-    if (!validationUtils.isValidUsername(form.username)) errors.username = '3-20 characters';
-    if (!validationUtils.isValidPassword(form.password)) errors.password = 'At least 8 characters';
-    if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match';
+    if (!validationUtils.isValidEmail(form.email)) errors.email = t('auth.invalidEmail');
+    if (!validationUtils.isValidUsername(form.username)) errors.username = t('auth.usernameLength');
+    if (!validationUtils.isValidPassword(form.password)) errors.password = t('auth.passwordLength');
+    if (form.password !== form.confirmPassword) errors.confirmPassword = t('auth.passwordsDontMatch');
 
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -88,13 +89,13 @@ export default function RegisterScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <BrandMark />
-          <Text style={styles.title}>Create account</Text>
-          <Text style={styles.subtitle}>Join players near you for OTB chess</Text>
+          <Text style={styles.title}>{t('auth.createAccountTitle')}</Text>
+          <Text style={styles.subtitle}>{t('auth.registerSubtitle')}</Text>
         </View>
 
         <View style={styles.form}>
           <Input
-            label="Email"
+            label={t('auth.email')}
             icon="mail-outline"
             placeholder="you@example.com"
             value={form.email}
@@ -104,7 +105,7 @@ export default function RegisterScreen({ navigation }: Props) {
             autoComplete="email"
           />
           <Input
-            label="Username"
+            label={t('auth.username')}
             icon="person-outline"
             placeholder="chessmaster42"
             value={form.username}
@@ -113,15 +114,15 @@ export default function RegisterScreen({ navigation }: Props) {
             autoComplete="username"
           />
           <Input
-            label="Full name (optional)"
+            label={t('auth.fullNameOptional')}
             icon="badge"
-            placeholder="John Doe"
+            placeholder={t('auth.fullNamePlaceholder')}
             value={form.fullName}
             onChangeText={setField('fullName')}
             autoCapitalize="words"
           />
           <Input
-            label="Password"
+            label={t('auth.password')}
             icon="lock-outline"
             placeholder="••••••••"
             value={form.password}
@@ -135,7 +136,7 @@ export default function RegisterScreen({ navigation }: Props) {
             passwordRules="minlength: 8;"
           />
           <Input
-            label="Confirm password"
+            label={t('auth.confirmPassword')}
             icon="lock-outline"
             placeholder="••••••••"
             value={form.confirmPassword}
@@ -150,15 +151,15 @@ export default function RegisterScreen({ navigation }: Props) {
           {error && <Text style={styles.formError}>{error}</Text>}
 
           <Button
-            title="Create Account"
+            title={t('auth.createAccount')}
             onPress={handleRegister}
             loading={isLoading && !viaLichess}
             disabled={isLoading}
           />
 
-          <Text style={styles.or}>or</Text>
+          <Text style={styles.or}>{t('common.or')}</Text>
           <Button
-            title="Continue with Lichess"
+            title={t('auth.continueWithLichess')}
             variant="outline"
             icon="chess-knight"
             onPress={handleLichess}
@@ -168,7 +169,7 @@ export default function RegisterScreen({ navigation }: Props) {
 
           <TouchableOpacity style={styles.footer} onPress={() => navigation.navigate('Login')}>
             <Text style={styles.footerText}>
-              Already have an account? <Text style={styles.footerLink}>Sign in</Text>
+              {t('auth.haveAccount')} <Text style={styles.footerLink}>{t('auth.signInLink')}</Text>
             </Text>
           </TouchableOpacity>
         </View>

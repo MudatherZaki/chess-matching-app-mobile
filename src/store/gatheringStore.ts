@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { apiClient } from '@services/api';
 import { CreateGatheringRequest, Gathering, GatheringUpdatedPayload, JoinRequest } from '@/types';
+import { t } from '@/i18n';
 
 const errorMessage = (error: any, fallback: string) => error?.response?.data?.message || fallback;
 
@@ -56,7 +57,7 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
       );
       set({ nearby: response.gatherings || [], isLoading: false });
     } catch (error: any) {
-      set({ error: errorMessage(error, 'Failed to load gatherings'), isLoading: false });
+      set({ error: errorMessage(error, t('errors.loadGatherings')), isLoading: false });
       throw error;
     }
   },
@@ -67,7 +68,7 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
       const response = await apiClient.getMyGatherings();
       set({ mine: response.gatherings || [], isLoading: false });
     } catch (error: any) {
-      set({ error: errorMessage(error, 'Failed to load your gatherings'), isLoading: false });
+      set({ error: errorMessage(error, t('errors.loadMyGatherings')), isLoading: false });
       throw error;
     }
   },
@@ -80,7 +81,7 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
       ]);
       set({ requestsToApprove: toApprove.requests || [], myRequests: mine.requests || [] });
     } catch (error: any) {
-      set({ error: errorMessage(error, 'Failed to load join requests') });
+      set({ error: errorMessage(error, t('errors.loadJoinRequests')) });
       throw error;
     }
   },

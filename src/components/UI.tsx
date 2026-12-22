@@ -7,6 +7,7 @@ import {
   Animated,
   StyleProp,
   ViewStyle,
+  I18nManager,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -93,7 +94,7 @@ export function Toggle({
     }).start();
   }, [value, anim]);
 
-  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [3, 23] });
+  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: I18nManager.isRTL ? [-3, -23] : [3, 23] });
   const backgroundColor = anim.interpolate({
     inputRange: [0, 1],
     outputRange: [colors.surfaceRaised, colors.primary],

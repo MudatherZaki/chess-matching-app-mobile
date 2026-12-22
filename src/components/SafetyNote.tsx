@@ -2,9 +2,9 @@ import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors, radius, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
 
-export const SAFETY_TEXT =
-  'For your safety, meet in a public place, like a cafe, park or library.';
+export const safetyText = () => t('safety.note');
 
 /**
  * Reminder shown wherever you agree to meet someone: accepting or sending a
@@ -14,7 +14,7 @@ export default function SafetyNote({ style }: { style?: StyleProp<ViewStyle> }) 
   return (
     <View style={[styles.note, style]}>
       <Icon name="shield-check-outline" size={16} color={colors.warning} />
-      <Text style={styles.text}>{SAFETY_TEXT}</Text>
+      <Text style={styles.text}>{safetyText()}</Text>
     </View>
   );
 }

@@ -17,6 +17,7 @@ import {
   LinkedAccountCard,
 } from '@/components';
 import { colors, spacing, typography } from '@/theme';
+import { flipIcon, t } from '@/i18n';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Profile'>;
 
@@ -36,7 +37,7 @@ export default function ProfileScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle="Profile" />
+      <AppHeader subtitle={t('profile.title')} />
       <ScrollView contentContainerStyle={styles.container}>
         <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('EditProfile')}>
           <Card style={styles.profileCard}>
@@ -62,12 +63,12 @@ export default function ProfileScreen({ navigation }: Props) {
                     <RatingBadge key={r.label} label={r.label} rating={r.rating} color={r.color} />
                   ))
                 ) : (
-                  <Tag label="Unrated" />
+                  <Tag label={t('player.unrated')} />
                 )}
               </View>
             </View>
             <View style={styles.chevron}>
-              <Icon name="chevron-right" size={20} color={colors.textPrimary} />
+              <Icon name={flipIcon('chevron-right')} size={20} color={colors.textPrimary} />
             </View>
           </Card>
         </TouchableOpacity>
@@ -75,14 +76,14 @@ export default function ProfileScreen({ navigation }: Props) {
         {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
 
         <View style={styles.section}>
-          <SectionHeader title="Radar & Proximity Beacon" icon="radar" />
+          <SectionHeader title={t('profile.radarSection')} icon="radar" />
           <Card>
             <TouchableOpacity
               style={styles.radiusHeader}
               activeOpacity={0.8}
               onPress={() => setPickingRadius(true)}>
-              <Text style={[styles.rowTitle, styles.flexFill]}>Radar Ping Radius</Text>
-              <Text style={styles.radiusValue}>{searchRadiusKm} km</Text>
+              <Text style={[styles.rowTitle, styles.flexFill]}>{t('profile.radius')}</Text>
+              <Text style={styles.radiusValue}>{t('common.km', { km: searchRadiusKm })}</Text>
               <Icon name="pencil-outline" size={18} color={colors.textSecondary} style={styles.radiusEdit} />
             </TouchableOpacity>
             <RadiusPicker
@@ -104,26 +105,26 @@ export default function ProfileScreen({ navigation }: Props) {
                 })
               }>
               <View style={styles.flexFill}>
-                <Text style={styles.rowTitle}>Live Beacon</Text>
+                <Text style={styles.rowTitle}>{t('profile.liveBeacon')}</Text>
                 <Text style={styles.rowSub}>
                   {isAvailable
-                    ? 'Nearby players can see and challenge you'
-                    : 'Go live so players nearby can find you'}
+                    ? t('profile.beaconOn')
+                    : t('profile.beaconOff')}
                 </Text>
               </View>
               <Tag
-                label={isAvailable ? 'Online' : 'Offline'}
+                label={isAvailable ? t('beacon.online') : t('header.offline')}
                 dot
                 color={isAvailable ? colors.primary : colors.textTertiary}
               />
-              <Icon name="chevron-right" size={20} color={colors.textTertiary} />
+              <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
             </TouchableOpacity>
           </Card>
         </View>
 
         {ratings.length > 0 && (
           <View style={styles.section}>
-            <SectionHeader title="Linked Ratings" icon="view-grid-outline" color={colors.secondary} />
+            <SectionHeader title={t('profile.linkedRatings')} icon="view-grid-outline" color={colors.secondary} />
             <Card>
               <View style={styles.badgeRow}>
                 {ratings.map(r => (
@@ -135,7 +136,7 @@ export default function ProfileScreen({ navigation }: Props) {
         )}
 
         <View style={styles.section}>
-          <SectionHeader title="Online Accounts" icon="link-variant" color={colors.warning} />
+          <SectionHeader title={t('profile.onlineAccounts')} icon="link-variant" color={colors.warning} />
           {user.linkedAccounts?.length ? (
             user.linkedAccounts.map(account => (
               <View key={account.platform} style={styles.linkedAccount}>
@@ -147,10 +148,10 @@ export default function ProfileScreen({ navigation }: Props) {
               <Card style={styles.row}>
                 <IconTile icon="chess-knight" color={colors.warning} />
                 <View style={styles.gearInfo}>
-                  <Text style={styles.rowTitle}>Link Lichess or Chess.com</Text>
-                  <Text style={styles.rowSub}>Show your online ratings on your profile</Text>
+                  <Text style={styles.rowTitle}>{t('profile.linkTitle')}</Text>
+                  <Text style={styles.rowSub}>{t('profile.linkSub')}</Text>
                 </View>
-                <Icon name="chevron-right" size={20} color={colors.textTertiary} />
+                <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
               </Card>
             </TouchableOpacity>
           )}
@@ -163,10 +164,10 @@ export default function ProfileScreen({ navigation }: Props) {
           <Card style={styles.row}>
             <IconTile icon="account-group-outline" color={colors.warning} />
             <View style={styles.gearInfo}>
-              <Text style={styles.rowTitle}>My gatherings</Text>
-              <Text style={styles.rowSub}>Meetups you're hosting or have joined</Text>
+              <Text style={styles.rowTitle}>{t('settings.myGatherings')}</Text>
+              <Text style={styles.rowSub}>{t('settings.myGatheringsSub')}</Text>
             </View>
-            <Icon name="chevron-right" size={20} color={colors.textTertiary} />
+            <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
           </Card>
         </TouchableOpacity>
       </ScrollView>

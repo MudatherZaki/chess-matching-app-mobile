@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReviewTag } from '@/types';
+import { localeTag, t } from '@/i18n';
 
 const TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -74,17 +75,17 @@ export const tokenUtils = {
 export const timeUtils = {
   formatDate(date: string | Date): string {
     const d = typeof date === 'string' ? new Date(date) : date;
-    return d.toLocaleDateString();
+    return d.toLocaleDateString(localeTag());
   },
 
   formatTime(date: string | Date): string {
     const d = typeof date === 'string' ? new Date(date) : date;
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' });
   },
 
   formatDateTime(date: string | Date): string {
     const d = typeof date === 'string' ? new Date(date) : date;
-    return d.toLocaleString();
+    return d.toLocaleString(localeTag());
   },
 
   getTimeUntilExpiry(expiryDate: string | Date): string {
@@ -93,16 +94,16 @@ export const timeUtils = {
     const diffMs = d.getTime() - now.getTime();
 
     if (diffMs < 0) {
-      return 'Expired';
+      return t('time.expired');
     }
 
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
     if (diffHours > 0) {
-      return `${diffHours}h ${diffMinutes}m`;
+      return t('time.hoursMinutes', { h: diffHours, m: diffMinutes });
     }
-    return `${diffMinutes}m`;
+    return t('time.minutes', { m: diffMinutes });
   },
 };
 
@@ -163,8 +164,16 @@ export const ratingUtils = {
 
 // Review tags describe how someone was to meet, never how they played
 export const REVIEW_TAG_LABELS: Record<ReviewTag, string> = {
-  friendly: 'Friendly',
-  on_time: 'On time',
-  good_company: 'Good company',
-  patient_with_beginners: 'Patient with beginners',
+  get friendly() {
+    return t('review.tag.friendly');
+  },
+  get on_time() {
+    return t('review.tag.onTime');
+  },
+  get good_company() {
+    return t('review.tag.goodCompany');
+  },
+  get patient_with_beginners() {
+    return t('review.tag.patientWithBeginners');
+  },
 };

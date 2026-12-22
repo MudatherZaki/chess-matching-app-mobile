@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import {
   NavigationContainer,
   DarkTheme,
@@ -29,6 +29,7 @@ import {
 } from '@/types';
 import { colors, fonts } from '@/theme';
 import { LoadingSpinner, JoinedBanner, IncomingQuickMatchPrompt } from '@/components';
+import { t } from '@/i18n';
 
 // Auth screens
 import LoginScreen from '@/screens/auth/LoginScreen';
@@ -57,8 +58,10 @@ import BlockListScreen from '@/screens/settings/BlockListScreen';
 import AboutScreen from '@/screens/settings/AboutScreen';
 
 // Meeting people needs a confirmed email; these show a "confirm first" card until then
-const RadarScreen = requireVerifiedEmail(MapScreen, 'See players near you');
-const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, 'Join gatherings near you');
+const RadarScreen = requireVerifiedEmail(MapScreen, () => t('emailGate.radarTitle'));
+const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, () =>
+  t('emailGate.gatheringsTitle'),
+);
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -115,7 +118,7 @@ const HomeStackNavigator = () => (
     <HomeStack.Screen
       name="UserProfile"
       component={UserProfileScreen}
-      options={{ headerTitle: "Player's Profile" }}
+      options={() => ({ headerTitle: t('nav.playerProfile') })}
     />
     <HomeStack.Screen
       name="SetAvailability"
@@ -135,17 +138,17 @@ const GatheringsStackNavigator = () => (
     <GatheringsStack.Screen
       name="GatheringDetail"
       component={GatheringDetailScreen}
-      options={{ headerTitle: 'Gathering' }}
+      options={() => ({ headerTitle: t('nav.gathering') })}
     />
     <GatheringsStack.Screen
       name="CreateGathering"
       component={CreateGatheringScreen}
-      options={{ headerTitle: 'Host a Gathering' }}
+      options={() => ({ headerTitle: t('nav.hostGathering') })}
     />
     <GatheringsStack.Screen
       name="ReviewGathering"
       component={ReviewGatheringScreen}
-      options={{ headerTitle: 'How Did It Go?' }}
+      options={() => ({ headerTitle: t('nav.howDidItGo') })}
     />
   </GatheringsStack.Navigator>
 );
@@ -156,7 +159,7 @@ const ProfileStackNavigator = () => (
     <ProfileStack.Screen
       name="EditProfile"
       component={EditProfileScreen}
-      options={{ headerTitle: 'Edit Profile' }}
+      options={() => ({ headerTitle: t('nav.editProfile') })}
     />
   </ProfileStack.Navigator>
 );
@@ -171,7 +174,7 @@ const SettingsStackNavigator = () => (
     <SettingsStack.Screen
       name="BlockList"
       component={BlockListScreen}
-      options={{ headerTitle: 'Blocked Players' }}
+      options={() => ({ headerTitle: t('nav.blockedPlayers') })}
     />
     <SettingsStack.Screen name="About" component={AboutScreen} options={{ headerTitle: 'About' }} />
   </SettingsStack.Navigator>
@@ -305,7 +308,7 @@ const AppTabNavigator = () => {
             fontFamily: fonts.mono,
             fontSize: 10,
             fontWeight: '700' as const,
-            letterSpacing: 0.8,
+            letterSpacing: I18nManager.isRTL ? 0 : 0.8,
           },
           tabBarBadgeStyle: {
             backgroundColor: colors.secondary,
@@ -317,25 +320,25 @@ const AppTabNavigator = () => {
         <AppTabs.Screen
           name="HomeStack"
           component={HomeStackNavigator}
-          options={{ tabBarLabel: 'RADAR' }}
+          options={{ tabBarLabel: t('tabs.radar') }}
         />
         <AppTabs.Screen
           name="GatheringsStack"
           component={GatheringsStackNavigator}
           options={{
-            tabBarLabel: 'GATHERINGS',
+            tabBarLabel: t('tabs.gatherings'),
             tabBarBadge: requestCount > 0 ? requestCount : undefined,
           }}
         />
         <AppTabs.Screen
           name="ProfileStack"
           component={ProfileStackNavigator}
-          options={{ tabBarLabel: 'PROFILE' }}
+          options={{ tabBarLabel: t('tabs.profile') }}
         />
         <AppTabs.Screen
           name="SettingsStack"
           component={SettingsStackNavigator}
-          options={{ tabBarLabel: 'SETTINGS' }}
+          options={{ tabBarLabel: t('tabs.settings') }}
         />
       </AppTabs.Navigator>
       <JoinedBanner joined={joined} onPress={openGathering} onDismiss={dismissJoined} />
@@ -360,7 +363,7 @@ export const Navigation = () => {
   }, [restoreToken]);
 
   if (restoring) {
-    return <LoadingSpinner message="Loading..." />;
+    return <LoadingSpinner message={t('common.loading')} />;
   }
 
   return (

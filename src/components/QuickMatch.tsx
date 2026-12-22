@@ -10,6 +10,7 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { ratingUtils } from '@/utils';
 import { formatDistance } from '@/utils/geolocation';
 import { errorMessage } from '@services/api';
+import { t } from '@/i18n';
 
 /** Seconds left until an ISO time, ticking every second. */
 export function useSecondsLeft(until?: string | null) {
@@ -83,7 +84,7 @@ export function SendQuickMatchSheet({
       await onSend(player, boards, await getPosition());
       onClose();
     } catch (error: any) {
-      Alert.alert("Couldn't send", errorMessage(error, 'Please try again.'));
+      Alert.alert(t('quickMatch.couldntSend'), errorMessage(error, t('common.tryAgain')));
     } finally {
       setSending(false);
     }
@@ -93,18 +94,18 @@ export function SendQuickMatchSheet({
     <Sheet visible={!!player} onClose={sending ? undefined : onClose}>
       {player && (
         <>
-          <Text style={styles.label}>Quick match</Text>
-          <PersonRow person={player} sub={`${formatDistance(player.distanceKm)} away`} />
+          <Text style={styles.label}>{t('quickMatch.title')}</Text>
+          <PersonRow person={player} sub={t('common.away', { distance: formatDistance(player.distanceKm) })} />
           <View style={styles.note}>
             <Icon name="map-marker-outline" size={16} color={colors.secondary} />
             <Text style={styles.noteText}>
-              If they accept, you'll go to them. You'll see exactly where once matched.
+              {t('quickMatch.youGoToThem')}
             </Text>
           </View>
           <SafetyNote />
           <BoardStepper value={boards} onChange={setBoards} />
-          <Button title="Ask to play now" icon="lightning-bolt" size="lg" onPress={send} loading={sending} style={styles.cta} />
-          <Text style={styles.fine}>They have 2 minutes to answer.</Text>
+          <Button title={t('quickMatch.askToPlay')} icon="lightning-bolt" size="lg" onPress={send} loading={sending} style={styles.cta} />
+          <Text style={styles.fine}>{t('quickMatch.twoMinutes')}</Text>
         </>
       )}
     </Sheet>
@@ -141,8 +142,8 @@ export function IncomingQuickMatchPrompt({
       else await onDecline(request);
     } catch (error: any) {
       Alert.alert(
-        kind === 'accept' ? "Couldn't start the match" : "Couldn't decline",
-        errorMessage(error, 'Please try again.'),
+        kind === 'accept' ? t('quickMatch.couldntStart') : t('quickMatch.couldntDecline'),
+        errorMessage(error, t('common.tryAgain')),
       );
     } finally {
       setBusy(null);
@@ -150,24 +151,27 @@ export function IncomingQuickMatchPrompt({
   };
 
   const { sender } = request;
-  const theirBoards = sender.boardCount > 0 ? `brings ${boardsLabel(sender.boardCount)}` : 'no board';
+  const theirBoards =
+    sender.boardCount > 0
+      ? t('quickMatch.brings', { boards: boardsLabel(sender.boardCount) })
+      : t('quickMatch.noBoard');
 
   return (
     <Sheet visible={seconds > 0}>
       <View style={styles.headerRow}>
-        <Text style={styles.label}>Wants to play now</Text>
+        <Text style={styles.label}>{t('quickMatch.wantsToPlay')}</Text>
         <Text style={styles.timer}>{clock(seconds)}</Text>
       </View>
-      <PersonRow person={sender} sub={`${formatDistance(request.distanceKm)} away · ${theirBoards}`} />
+      <PersonRow person={sender} sub={`${t('common.away', { distance: formatDistance(request.distanceKm) })} · ${theirBoards}`} />
       <View style={styles.note}>
         <Icon name="map-marker-outline" size={16} color={colors.secondary} />
-        <Text style={styles.noteText}>They'll come to where your beacon is.</Text>
+        <Text style={styles.noteText}>{t('quickMatch.theyComeToYou')}</Text>
       </View>
       <SafetyNote />
-      <BoardStepper value={boards} onChange={setBoards} title="Boards you have with you" />
+      <BoardStepper value={boards} onChange={setBoards} title={t('boards.withYouTitle')} />
       <View style={styles.actions}>
         <Button
-          title="Decline"
+          title={t('common.decline')}
           variant="dark"
           onPress={() => act('decline')}
           loading={busy === 'decline'}
@@ -175,7 +179,7 @@ export function IncomingQuickMatchPrompt({
           style={styles.half}
         />
         <Button
-          title="Play"
+          title={t('common.play')}
           icon="chess-knight"
           onPress={() => act('accept')}
           loading={busy === 'accept'}
@@ -195,12 +199,12 @@ export function OutgoingQuickMatchCard({ request, onCancel }: { request: QuickMa
       <Avatar photoUrl={request.recipient.photoUrl} username={request.recipient.username} size={40} shape="circle" />
       <View style={styles.personText}>
         <Text style={styles.outgoingTitle} numberOfLines={1}>
-          Waiting for {displayName(request.recipient)}
+          {t('quickMatch.waitingFor', { name: displayName(request.recipient) })}
         </Text>
-        <Text style={styles.sub}>Asked to play now · {clock(seconds)} left</Text>
+        <Text style={styles.sub}>{t('quickMatch.askedLeft', { time: clock(seconds) })}</Text>
       </View>
       <TouchableOpacity onPress={onCancel} hitSlop={10}>
-        <Text style={styles.cancel}>Cancel</Text>
+        <Text style={styles.cancel}>{t('common.cancel')}</Text>
       </TouchableOpacity>
     </View>
   );

@@ -28,6 +28,7 @@ import {
 } from '@/components';
 import { colors, spacing, typography, radius } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
+import { flipIcon, t } from '@/i18n';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Map'>;
 
@@ -88,20 +89,20 @@ export default function MapScreen({ navigation }: Props) {
   // Tell the sender how their quick match ended (accepting opens the gathering)
   useEffect(() => {
     if (!lastResolved || lastResolved.status === 'accepted') return;
-    const who = lastResolved.username ? `@${lastResolved.username}` : 'They';
+    const who = lastResolved.username ? `@${lastResolved.username}` : t('quickMatch.they');
     const message =
       lastResolved.status === 'declined'
-        ? `${who} can't play right now.`
+        ? t('quickMatch.declined', { who })
         : lastResolved.status === 'expired'
-        ? `${who} didn't answer in time.`
-        : `${who} isn't available anymore.`;
+        ? t('quickMatch.expired', { who })
+        : t('quickMatch.unavailable', { who });
     clearLastResolved();
-    Alert.alert('No match this time', message);
+    Alert.alert(t('quickMatch.noMatch'), message);
   }, [lastResolved, clearLastResolved]);
 
   const position = useCallback(async () => {
     const here = await locateMe();
-    if (!here) throw new Error('Turn on location so they can see how far away you are.');
+    if (!here) throw new Error(t('quickMatch.needLocation'));
     return here;
   }, []);
 
@@ -111,7 +112,7 @@ export default function MapScreen({ navigation }: Props) {
   );
 
   const cancelQuickMatch = () => {
-    cancel().catch(() => Alert.alert('Error', "Couldn't cancel. It will expire on its own shortly."));
+    cancel().catch(() => Alert.alert(t('common.error'), t('quickMatch.couldntCancel')));
   };
 
   const sorted = useMemo(
@@ -128,22 +129,22 @@ export default function MapScreen({ navigation }: Props) {
         <TouchableOpacity style={styles.locationPill} onPress={() => setPickingRadius(true)} activeOpacity={0.8}>
           <Icon name="map-marker-outline" size={18} color={colors.primary} />
           <Text style={styles.locationText} numberOfLines={1}>
-            {currentLocation?.address || 'Your area'}
+            {currentLocation?.address || t('radar.yourArea')}
           </Text>
-          <Text style={styles.locationRadius}>• {searchRadiusKm}km</Text>
+          <Text style={styles.locationRadius}>• {t('distance.km', { value: searchRadiusKm })}</Text>
           <Icon name="chevron-down" size={18} color={colors.textSecondary} />
         </TouchableOpacity>
         <View style={styles.activePill}>
           <View style={styles.activeDot} />
-          <Text style={styles.activeText}>{players.length} active</Text>
+          <Text style={styles.activeText}>{t('radar.active', { count: players.length })}</Text>
         </View>
       </View>
 
       <View style={styles.filterRow}>
         <SegmentedControl
           options={[
-            { value: 'list', label: 'List', icon: 'format-list-bulleted' },
-            { value: 'radar', label: 'Radar', icon: 'radar' },
+            { value: 'list', label: t('radar.list'), icon: 'format-list-bulleted' },
+            { value: 'radar', label: t('radar.radar'), icon: 'radar' },
           ]}
           value={view}
           onChange={setView}
@@ -166,7 +167,7 @@ export default function MapScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle="Radar" />
+      <AppHeader subtitle={t('radar.radar')} />
 
       {view === 'radar' ? (
         <View style={styles.flex}>
@@ -191,13 +192,13 @@ export default function MapScreen({ navigation }: Props) {
                 strokeWidth={1.5}
               />
               {currentLocation ? null : (
-                <Marker coordinate={center} title="You" pinColor={colors.primary} />
+                <Marker coordinate={center} title={t('radar.you')} pinColor={colors.primary} />
               )}
             </MapView>
             <View style={styles.mapNote}>
               <Icon name="shield-lock-outline" size={14} color={colors.secondary} />
               <Text style={styles.mapNoteText}>
-                Exact player locations stay private — use List for distances
+                {t('radar.mapPrivacy')}
               </Text>
             </View>
           </View>
@@ -205,7 +206,7 @@ export default function MapScreen({ navigation }: Props) {
       ) : isLoading && players.length === 0 ? (
         <>
           <View style={styles.padded}>{controls}</View>
-          <LoadingSpinner message="Scanning for players..." />
+          <LoadingSpinner message={t('radar.scanning')} />
         </>
       ) : (
         <FlatList
@@ -226,8 +227,8 @@ export default function MapScreen({ navigation }: Props) {
               {controls}
               {hero}
               <View style={styles.listTitleRow}>
-                <Text style={styles.listTitle}>Players Nearby</Text>
-                <Text style={styles.listSort}>Sorted by distance</Text>
+                <Text style={styles.listTitle}>{t('radar.playersNearby')}</Text>
+                <Text style={styles.listSort}>{t('radar.sortedByDistance')}</Text>
               </View>
             </>
           }
@@ -241,12 +242,12 @@ export default function MapScreen({ navigation }: Props) {
           )}
           ListEmptyComponent={
             error && players.length === 0 ? (
-              <EmptyState icon="location-off" title="Couldn't look around" subtitle={error} />
+              <EmptyState icon="location-off" title={t('radar.couldntLook')} subtitle={error} />
             ) : (
               <EmptyState
                 icon="explore-off"
-                title="Nobody in range"
-                subtitle="Widen your radius or drop a beacon so players can find you."
+                title={t('radar.nobodyTitle')}
+                subtitle={t('radar.nobodySub')}
               />
             )
           }
@@ -299,10 +300,10 @@ function ScanCard({
 
   const title =
     players.length === 0
-      ? 'Quiet Sector'
+      ? t('radar.quiet')
       : players.length >= 5
-      ? 'Plenty Of Players'
-      : `${players.length} Player${players.length === 1 ? '' : 's'} Nearby`;
+      ? t('radar.plenty')
+      : t('radar.nearbyCount', { count: players.length });
 
   return (
     <TouchableOpacity style={styles.scan} activeOpacity={0.85} onPress={onPress}>
@@ -327,7 +328,7 @@ function ScanCard({
 
       <View style={styles.scanLabelRow}>
         <Icon name="access-point" size={14} color={colors.primary} />
-        <Text style={styles.scanLabel}>Live signal scan</Text>
+        <Text style={styles.scanLabel}>{t('radar.liveScan')}</Text>
       </View>
 
       <View style={styles.scanBody}>
@@ -335,14 +336,14 @@ function ScanCard({
           <Text style={styles.scanTitle}>{title}</Text>
           <Text style={styles.scanSub} numberOfLines={2}>
             {players.length === 0
-              ? 'No one is broadcasting in range yet.'
-              : `Closest ${formatDistance(players[0].distanceKm)}`}
+              ? t('radar.noOneBroadcasting')
+              : t('radar.closest', { distance: formatDistance(players[0].distanceKm) })}
           </Text>
         </View>
         {players.length > 0 && (
           <View style={styles.scanStat}>
             <Text style={styles.scanStatValue}>{formatDistance(avgKm)}</Text>
-            <Text style={styles.scanStatLabel}>Avg distance</Text>
+            <Text style={styles.scanStatLabel}>{t('radar.avgDistance')}</Text>
           </View>
         )}
       </View>
@@ -350,8 +351,8 @@ function ScanCard({
       {!isAvailable && (
         <View style={styles.beaconCta}>
           <Icon name="broadcast" size={16} color={colors.textInverse} />
-          <Text style={styles.beaconCtaText}>Drop your beacon</Text>
-          <Icon name="arrow-right" size={16} color={colors.textInverse} />
+          <Text style={styles.beaconCtaText}>{t('radar.dropBeacon')}</Text>
+          <Icon name={flipIcon('arrow-right')} size={16} color={colors.textInverse} />
         </View>
       )}
     </TouchableOpacity>
