@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -7,21 +7,48 @@ import { useLocationStore } from '@/store/locationStore';
 import { AppHeader, Button, Card, Tag, SectionHeader, SafetyNote } from '@/components';
 import { colors, spacing, typography, radius } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
+import {
+  BEACON_STEP_MINUTES,
+  MAX_BEACON_MINUTES,
+  MIN_BEACON_MINUTES,
+  beaconPresets,
+  clampMinutes,
+  endTime,
+  formatClock,
+  formatLength,
+} from '@/utils/beaconLength';
+import Slider from '@/components/Slider';
 import { t } from '@/i18n';
 
-type Props = NativeStackScreenProps<HomeStackParamList, 'SetAvailability'>;
+const CUSTOM = 'custom';
+const CUSTOM_SPAN = MAX_BEACON_MINUTES - MIN_BEACON_MINUTES;
 
-const DURATION_OPTIONS: { hours: number; labelKey: string; icon: string }[] = [
-  { hours: 1, labelKey: 'beacon.duration.quick', icon: 'lightning-bolt' },
-  { hours: 2, labelKey: 'beacon.duration.session', icon: 'timer-outline' },
-  { hours: 4, labelKey: 'beacon.duration.afternoon', icon: 'weather-sunny' },
-  { hours: 8, labelKey: 'beacon.duration.allDay', icon: 'coffee-outline' },
-];
+type Props = NativeStackScreenProps<HomeStackParamList, 'SetAvailability'>;
 
 export default function SetAvailabilityScreen({ navigation }: Props) {
   const { isAvailable, currentLocation, setAvailability, setUnavailable, isLoading } =
     useLocationStore();
-  const [duration, setDuration] = useState(4);
+  // Which tile is picked; the length itself is worked out when you go live,
+  // so "This afternoon" still ends at 5 PM even if you wait a few minutes
+  const [choice, setChoice] = useState('session');
+  const [customMinutes, setCustomMinutes] = useState(90);
+  const [now, setNow] = useState(() => new Date());
+
+  // Keep the times on the tiles current while the screen is open
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const presets = beaconPresets(now);
+  const minutesFor = (at: Date) => {
+    if (choice === CUSTOM) return customMinutes;
+    const preset = presets.find(p => p.key === choice) ?? presets[1];
+    return preset.minutes(at);
+  };
+  const minutes = minutesFor(now);
+  const stepCustom = (delta: number) =>
+    setCustomMinutes(m => clampMinutes(m + delta));
   const [locating, setLocating] = useState(false);
 
   const goOffline = async () => {
@@ -41,7 +68,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
         return;
       }
       const location = await getCurrentLocation();
-      await setAvailability(location, duration);
+      await setAvailability(location, minutesFor(new Date()));
       Alert.alert(t('beacon.liveTitle'), t('beacon.liveBody'));
     } catch (e: any) {
       Alert.alert(t('common.error'), e?.message || t('errors.noLocation'));
@@ -126,13 +153,15 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
           right={<Text style={styles.hint}>{t('beacon.autoExpires')}</Text>}
         />
         <View style={styles.grid}>
-          {DURATION_OPTIONS.map(opt => {
-            const selected = duration === opt.hours;
+          {[...presets.map(p => ({ key: p.key, label: p.label, icon: p.icon, hint: p.hint(now) })),
+            { key: CUSTOM, label: t('beacon.duration.custom'), icon: 'tune-variant', hint: formatLength(customMinutes) },
+          ].map(opt => {
+            const selected = choice === opt.key;
             return (
               <TouchableOpacity
-                key={opt.hours}
+                key={opt.key}
                 activeOpacity={0.85}
-                onPress={() => setDuration(opt.hours)}
+                onPress={() => setChoice(opt.key)}
                 style={[styles.tile, selected && styles.tileSelected]}>
                 {selected && <View style={styles.tileDot} />}
                 <Icon
@@ -140,14 +169,56 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
                   size={20}
                   color={selected ? colors.primary : colors.textSecondary}
                 />
-                <Text style={[styles.tileTitle, selected && { color: colors.primary }]}>
-                  {t(opt.labelKey)}
+                <Text
+                  style={[styles.tileTitle, selected && { color: colors.primary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit>
+                  {opt.label}
                 </Text>
-                <Text style={styles.tileHint}>{t('common.hours', { count: opt.hours })}</Text>
+                <Text style={styles.tileHint}>{opt.hint}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
+
+        {choice === CUSTOM && (
+          <Card style={styles.custom}>
+            <View style={styles.customRow}>
+              <TouchableOpacity
+                onPress={() => stepCustom(-BEACON_STEP_MINUTES)}
+                disabled={customMinutes <= MIN_BEACON_MINUTES}
+                style={styles.stepButton}>
+                <Icon name="minus" size={20} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <Text style={styles.customValue}>{formatLength(customMinutes)}</Text>
+              <TouchableOpacity
+                onPress={() => stepCustom(BEACON_STEP_MINUTES)}
+                disabled={customMinutes >= MAX_BEACON_MINUTES}
+                style={styles.stepButton}>
+                <Icon name="plus" size={20} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <Slider
+              position={(customMinutes - MIN_BEACON_MINUTES) / CUSTOM_SPAN}
+              onChange={p =>
+                setCustomMinutes(
+                  clampMinutes(
+                    Math.round((MIN_BEACON_MINUTES + p * CUSTOM_SPAN) / BEACON_STEP_MINUTES) *
+                      BEACON_STEP_MINUTES,
+                  ),
+                )
+              }
+            />
+            <View style={styles.customEnds}>
+              <Text style={styles.customEnd}>{formatLength(MIN_BEACON_MINUTES)}</Text>
+              <Text style={styles.customEnd}>{formatLength(MAX_BEACON_MINUTES)}</Text>
+            </View>
+          </Card>
+        )}
+
+        <Text style={styles.endsAt}>
+          {t('beacon.turnsOffAt', { time: formatClock(endTime(now, minutes), now) })}
+        </Text>
 
         <SafetyNote style={styles.safety} />
         <Button
@@ -253,5 +324,20 @@ const styles = StyleSheet.create({
   tileTitle: { ...typography.h3, fontWeight: '800', color: colors.textPrimary, marginTop: spacing.sm },
   tileHint: { ...typography.label, fontSize: 11, textTransform: 'none', color: colors.textSecondary, marginTop: 2 },
   cta: { marginTop: spacing.md },
+  custom: { marginTop: spacing.xs },
+  customRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  customValue: { ...typography.h2, fontWeight: '800', color: colors.primary },
+  stepButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customEnds: { flexDirection: 'row', justifyContent: 'space-between' },
+  customEnd: { ...typography.small, color: colors.textTertiary },
+  endsAt: { ...typography.caption, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
   offline: { marginTop: spacing.sm + 2 },
 });

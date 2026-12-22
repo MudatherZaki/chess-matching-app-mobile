@@ -117,6 +117,7 @@ export interface SetAvailabilityRequest {
   latitude: number;
   longitude: number;
   expiresInHours?: number;
+  expiresInMinutes?: number;
 }
 
 export interface SetAvailabilityResponse {

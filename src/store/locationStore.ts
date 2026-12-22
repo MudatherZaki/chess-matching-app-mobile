@@ -12,14 +12,14 @@ import {
 import { t } from '@/i18n';
 
 // Quick picks for the search radius, shared by the Radar and Profile screens'
-// radius picker. Players can also type their own, up to MAX_RADIUS_KM (the
-// server's limit).
-export const RADIUS_OPTIONS_KM = [5, 10, 25, 50, 100] as const;
-export const MAX_RADIUS_KM = 200;
+// radius picker. Players can also drag a slider or type any distance up to
+// MAX_RADIUS_KM (the server's limit).
+export const RADIUS_OPTIONS_KM = [5, 10, 25, 100, 500, 1000] as const;
+export { MAX_RADIUS_KM } from '@/utils/radius';
 
 export const useLocationStore = create<
   LocationState & {
-    setAvailability: (location: Location, expiresInHours?: number) => Promise<void>;
+    setAvailability: (location: Location, expiresInMinutes?: number) => Promise<void>;
     setUnavailable: () => Promise<void>;
     setCurrentLocation: (location: Location) => void;
     getNearbyUsers: (radiusKm: number, position?: Location | null) => Promise<NearbyUsersResponse>;
@@ -47,14 +47,16 @@ export const useLocationStore = create<
 
   setCurrentLocation: location => set({ currentLocation: location }),
 
-  setAvailability: async (location, expiresInHours = 4) => {
+  setAvailability: async (location, expiresInMinutes = 240) => {
     set({ isLoading: true, error: null });
     try {
       const response: SetAvailabilityResponse | undefined = await apiClient.setAvailability({
         isAvailable: true,
         latitude: location.latitude,
         longitude: location.longitude,
-        expiresInHours,
+        expiresInMinutes,
+        // Older servers only read hours
+        expiresInHours: Math.min(24, Math.max(1, Math.round(expiresInMinutes / 60))),
       });
 
       set({
@@ -67,7 +69,7 @@ export const useLocationStore = create<
       // expiry must be the new one: the profile subscription below re-derives
       // isAvailable from it, and a stale one from a past beacon turns this one off
       const availabilityExpiresAt =
-        response?.expiresAt ?? new Date(Date.now() + expiresInHours * 3_600_000).toISOString();
+        response?.expiresAt ?? new Date(Date.now() + expiresInMinutes * 60_000).toISOString();
       const { user, updateUser } = useAuthStore.getState();
       if (user) updateUser({ ...user, isAvailable: true, availabilityExpiresAt });
     } catch (error: any) {

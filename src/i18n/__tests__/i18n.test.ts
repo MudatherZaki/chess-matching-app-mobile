@@ -92,3 +92,22 @@ describe('translate', () => {
     expect(flipIcon('chevron-right')).toBe('chevron-right');
   });
 });
+
+describe('beacon and radius text in Arabic', () => {
+  const { useI18nStore } = require('../index');
+  const { formatLength, formatClock } = require('@/utils/beaconLength');
+  const { formatKm } = require('@/utils/radius');
+
+  beforeAll(() => useI18nStore.setState({ language: 'ar' }));
+  afterAll(() => useI18nStore.setState({ language: 'en' }));
+
+  it('formats lengths, clock times and distances', () => {
+    expect(formatLength(45)).toBe('45 دقيقة');
+    expect(formatLength(120)).toBe('ساعتان');
+    expect(formatLength(150)).toBe('2 س 30 د');
+    const now = new Date(2026, 11, 22, 10, 0);
+    expect(formatClock(new Date(2026, 11, 22, 17, 5), now)).toBe('5:05 م');
+    expect(formatClock(new Date(2026, 11, 23, 9, 0), now)).toBe('9:00 ص غدًا');
+    expect(formatKm(1000)).toBe('1,000 كم');
+  });
+});

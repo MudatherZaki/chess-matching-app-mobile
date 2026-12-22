@@ -26,6 +26,7 @@ import {
   OutgoingQuickMatchCard,
   RadiusPicker,
 } from '@/components';
+import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography, radius } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
 import { flipIcon, t } from '@/i18n';
@@ -131,7 +132,7 @@ export default function MapScreen({ navigation }: Props) {
           <Text style={styles.locationText} numberOfLines={1}>
             {currentLocation?.address || t('radar.yourArea')}
           </Text>
-          <Text style={styles.locationRadius}>• {t('distance.km', { value: searchRadiusKm })}</Text>
+          <Text style={styles.locationRadius}>• {formatKm(searchRadiusKm)}</Text>
           <Icon name="chevron-down" size={18} color={colors.textSecondary} />
         </TouchableOpacity>
         <View style={styles.activePill}>

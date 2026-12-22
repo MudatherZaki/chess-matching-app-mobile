@@ -16,6 +16,7 @@ import {
   Tag,
   LinkedAccountCard,
 } from '@/components';
+import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography } from '@/theme';
 import { flipIcon, t } from '@/i18n';
 
@@ -83,7 +84,7 @@ export default function ProfileScreen({ navigation }: Props) {
               activeOpacity={0.8}
               onPress={() => setPickingRadius(true)}>
               <Text style={[styles.rowTitle, styles.flexFill]}>{t('profile.radius')}</Text>
-              <Text style={styles.radiusValue}>{t('common.km', { km: searchRadiusKm })}</Text>
+              <Text style={styles.radiusValue}>{formatKm(searchRadiusKm)}</Text>
               <Icon name="pencil-outline" size={18} color={colors.textSecondary} style={styles.radiusEdit} />
             </TouchableOpacity>
             <RadiusPicker
