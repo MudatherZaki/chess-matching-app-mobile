@@ -16,6 +16,7 @@ import {
   Tag,
   LinkedAccountCard,
 } from '@/components';
+import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Profile'>;
@@ -82,7 +83,7 @@ export default function ProfileScreen({ navigation }: Props) {
               activeOpacity={0.8}
               onPress={() => setPickingRadius(true)}>
               <Text style={[styles.rowTitle, styles.flexFill]}>Radar Ping Radius</Text>
-              <Text style={styles.radiusValue}>{searchRadiusKm} km</Text>
+              <Text style={styles.radiusValue}>{formatKm(searchRadiusKm)}</Text>
               <Icon name="pencil-outline" size={18} color={colors.textSecondary} style={styles.radiusEdit} />
             </TouchableOpacity>
             <RadiusPicker

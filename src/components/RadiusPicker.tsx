@@ -2,13 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Button from './Button';
 import Input from './Input';
+import Slider from './Slider';
 import { Chip } from './UI';
 import { colors, radius, spacing, typography } from '@/theme';
-import { MAX_RADIUS_KM, RADIUS_OPTIONS_KM } from '@/store/locationStore';
+import { RADIUS_OPTIONS_KM } from '@/store/locationStore';
+import {
+  MAX_RADIUS_KM,
+  MIN_RADIUS_KM,
+  formatKm,
+  positionToRadius,
+  radiusToPosition,
+} from '@/utils/radius';
 
 /**
- * How far to look for players and gatherings: a few common distances, or
- * type your own (whole km, up to MAX_RADIUS_KM).
+ * How far to look for players and gatherings: drag the slider (1 to
+ * 1,000 km), tap a common distance, or type an exact number.
  */
 export default function RadiusPicker({
   visible,
@@ -21,28 +29,42 @@ export default function RadiusPicker({
   onChange: (km: number) => void;
   onClose: () => void;
 }) {
-  const [custom, setCustom] = useState('');
+  const [draft, setDraft] = useState(value);
+  const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
-      setCustom(RADIUS_OPTIONS_KM.includes(value as any) ? '' : String(value));
+      setDraft(value);
+      setTyped('');
       setError(null);
     }
   }, [visible, value]);
 
   const pick = (km: number) => {
-    onChange(km);
-    onClose();
+    setDraft(km);
+    setTyped('');
+    setError(null);
   };
 
-  const applyCustom = () => {
-    const km = Math.round(Number(custom.replace(',', '.')));
-    if (!Number.isFinite(km) || km < 1 || km > MAX_RADIUS_KM) {
-      setError(`Enter a distance from 1 to ${MAX_RADIUS_KM} km`);
-      return;
+  const onType = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, '');
+    setTyped(digits);
+    const km = Number(digits);
+    if (!digits) {
+      setError(null);
+    } else if (km < MIN_RADIUS_KM || km > MAX_RADIUS_KM) {
+      setError(`Enter a distance from ${MIN_RADIUS_KM} to ${formatKm(MAX_RADIUS_KM)}`);
+    } else {
+      setError(null);
+      setDraft(km);
     }
-    pick(km);
+  };
+
+  const apply = () => {
+    if (error) return;
+    onChange(draft);
+    onClose();
   };
 
   return (
@@ -51,31 +73,43 @@ export default function RadiusPicker({
         <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card}>
           <Text style={styles.title}>Search radius</Text>
-          <Text style={styles.sub}>
-            How far from you to look. {value} km covers about {value * 2} km across.
-          </Text>
+          <Text style={styles.sub}>How far from you to look for players and gatherings.</Text>
+
+          <Text style={styles.value}>{formatKm(draft)}</Text>
+          <Slider
+            position={radiusToPosition(draft)}
+            onChange={p => pick(positionToRadius(p))}
+          />
+          <View style={styles.ends}>
+            <Text style={styles.end}>{formatKm(MIN_RADIUS_KM)}</Text>
+            <Text style={styles.end}>{formatKm(MAX_RADIUS_KM)}</Text>
+          </View>
+
           <View style={styles.chips}>
             {RADIUS_OPTIONS_KM.map(km => (
               <View key={km} style={styles.chip}>
-                <Chip label={`${km} km`} active={value === km} onPress={() => pick(km)} />
+                <Chip label={formatKm(km)} active={draft === km} onPress={() => pick(km)} />
               </View>
             ))}
           </View>
+
           <Input
-            label="Or type your own (km)"
-            placeholder={`1 to ${MAX_RADIUS_KM}`}
+            label="Or type an exact distance (km)"
+            placeholder={`${MIN_RADIUS_KM} to ${MAX_RADIUS_KM}`}
             keyboardType="number-pad"
-            value={custom}
-            onChangeText={text => {
-              setCustom(text.replace(/[^0-9]/g, ''));
-              setError(null);
-            }}
-            onSubmitEditing={applyCustom}
+            value={typed}
+            onChangeText={onType}
+            onSubmitEditing={apply}
             returnKeyType="done"
-            maxLength={3}
+            maxLength={4}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Button title="Use this distance" onPress={applyCustom} disabled={!custom} style={styles.apply} />
+          <Button
+            title={`Search within ${formatKm(draft)}`}
+            onPress={apply}
+            disabled={!!error}
+            style={styles.apply}
+          />
         </View>
       </View>
     </Modal>
@@ -92,8 +126,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   title: { ...typography.h3, fontWeight: '800', color: colors.textPrimary },
-  sub: { ...typography.caption, color: colors.textSecondary, marginTop: 4, marginBottom: spacing.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
+  sub: { ...typography.caption, color: colors.textSecondary, marginTop: 4 },
+  value: {
+    ...typography.display,
+    color: colors.primary,
+    textAlign: 'center',
+    marginTop: spacing.md,
+  },
+  ends: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
+  end: { ...typography.small, color: colors.textTertiary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
   chip: { marginRight: spacing.sm, marginBottom: spacing.sm },
   error: { ...typography.caption, color: colors.danger, marginTop: -spacing.xs, marginBottom: spacing.sm },
   apply: { marginTop: spacing.xs },
