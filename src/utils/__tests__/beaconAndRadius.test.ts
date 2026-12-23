@@ -11,6 +11,11 @@ describe('beacon length presets follow the clock', () => {
     expect(p.hint(at(9))).toBe('Until 12:00 PM');
   });
 
+  it('shows the exact end time even partway through a minute', () => {
+    const now = new Date(2026, 11, 22, 15, 21, 40);
+    expect(periodPreset(now)!.hint(now)).toBe('Until 9:00 PM');
+  });
+
   it('skips to the evening when the afternoon is nearly over', () => {
     const p = periodPreset(at(15, 30))!;
     expect(p.label).toBe('This evening');

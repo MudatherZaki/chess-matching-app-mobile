@@ -32,7 +32,9 @@ const MIN_PERIOD_MINUTES = 150;
 function minutesUntilHour(now: Date, hour: number): number {
   const end = new Date(now);
   end.setHours(hour, 0, 0, 0);
-  return Math.round((end.getTime() - now.getTime()) / 60_000);
+  // Round up, so now + minutes lands inside the end minute and the clock
+  // reads "9:00 PM", not "8:59 PM"
+  return Math.ceil((end.getTime() - now.getTime()) / 60_000);
 }
 
 export function periodPreset(now: Date): BeaconPreset | null {
