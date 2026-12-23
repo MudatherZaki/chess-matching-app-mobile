@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { apiClient } from '@services/api';
 import { useAuthStore } from './authStore';
@@ -123,10 +124,42 @@ const beaconLive = (user: User | null) =>
   !!user?.isAvailable &&
   (!user.availabilityExpiresAt || new Date(user.availabilityExpiresAt).getTime() > Date.now());
 
+// Turns the beacon off on this phone the moment its time is up, so the app
+// doesn't keep showing "Ready to play" until the profile next reloads
+let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+const scheduleBeaconExpiry = (user: User | null) => {
+  if (expiryTimer) clearTimeout(expiryTimer);
+  expiryTimer = null;
+  if (!beaconLive(user) || !user?.availabilityExpiresAt) return;
+  const msLeft = new Date(user.availabilityExpiresAt).getTime() - Date.now();
+  // setTimeout can't wait longer than ~24.8 days; beacons last at most 24 h
+  expiryTimer = setTimeout(() => {
+    expiryTimer = null;
+    const { user: current, updateUser } = useAuthStore.getState();
+    if (current && current.availabilityExpiresAt === user.availabilityExpiresAt) {
+      updateUser({ ...current, isAvailable: false });
+    } else {
+      useLocationStore.setState({ isAvailable: beaconLive(current) });
+    }
+  }, Math.max(0, msLeft) + 500);
+};
+
 // The profile is the server's record of your beacon, so whenever it loads (sign-in,
 // app restart) or changes, the beacon status follows it
 useAuthStore.subscribe((state, prev) => {
-  if (state.user !== prev.user) useLocationStore.setState({ isAvailable: beaconLive(state.user) });
+  if (state.user !== prev.user) {
+    useLocationStore.setState({ isAvailable: beaconLive(state.user) });
+    scheduleBeaconExpiry(state.user);
+  }
+});
+
+// Timers can be held up while the app is in the background, so check again
+// when it comes back to the front
+AppState.addEventListener('change', status => {
+  if (status === 'active') {
+    const { user, updateUser } = useAuthStore.getState();
+    if (user?.isAvailable && !beaconLive(user)) updateUser({ ...user, isAvailable: false });
+  }
 });
 
 /**
