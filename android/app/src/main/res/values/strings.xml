@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">BlitzMate</string>
+    <!-- Notification channels, shown in the phone's notification settings -->
+    <string name="channel_quick_match">Quick matches</string>
+    <string name="channel_quick_match_description">A player nearby wants to play now, or accepted your quick match</string>
+    <string name="channel_gatherings">Gatherings</string>
+    <string name="channel_gatherings_description">Join requests, approvals, new players and start reminders</string>
+    <string name="channel_chat">Group chat</string>
+    <string name="channel_chat_description">New messages in your gatherings</string>
 </resources>

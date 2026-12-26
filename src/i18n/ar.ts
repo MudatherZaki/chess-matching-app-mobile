@@ -333,6 +333,15 @@ const ar: Translations = {
       chess960: 'شطرنج 960',
     },
   },
+  notices: {
+    joinRequestTitle: 'طلب انضمام من {{name}}',
+    joinRequestBody: 'اضغط للقبول أو الرفض.',
+    approvedTitle: 'تم قبولك!',
+    approvedBody: 'تمت الموافقة على طلبك للانضمام.',
+    approvedBodyAt: 'تمت الموافقة على طلبك للانضمام إلى {{venue}}.',
+    chatTitle: '{{name}} · {{venue}}',
+    chatTitleNoVenue: '{{name}}',
+  },
   joinedBanner: {
     joined: 'انضم {{name}}',
     going: {

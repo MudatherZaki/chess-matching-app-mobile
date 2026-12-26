@@ -1,0 +1,4 @@
+<resources>
+    <!-- Tint for the notification icon: the app's neon green (src/theme) -->
+    <color name="notification_tint">#1FF28A</color>
+</resources>

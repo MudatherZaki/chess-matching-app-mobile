@@ -180,6 +180,17 @@ class ApiClient {
     await this.instance.post('/api/v1/auth/logout', { refreshToken });
   }
 
+  // ===== PUSH NOTIFICATIONS =====
+
+  // This phone's Firebase token, so the server can push to it
+  async registerDevice(token: string, platform: 'android' | 'ios', language: string): Promise<void> {
+    await this.instance.put('/api/v1/devices', { token, platform, language });
+  }
+
+  async unregisterDevice(token: string): Promise<void> {
+    await this.instance.delete('/api/v1/devices', { params: { token } });
+  }
+
   // ===== PROFILE ENDPOINTS =====
 
   async getMyProfile() {

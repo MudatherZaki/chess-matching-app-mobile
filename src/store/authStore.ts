@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, errorMessage, isSessionOver } from '@services/api';
+import { stopPush } from '@services/push';
 import { signInWithLichess, LichessAuthCancelled } from '@services/lichessAuth';
 import { USE_MOCK_DATA, MOCK_USER } from '@/mocks';
 import {
@@ -102,6 +103,9 @@ export const useAuthStore = create<
     // Revoking the refresh token server-side is best-effort: the user must be
     // logged out locally even if any of this fails (offline, expired token,
     // storage error, ...).
+    // While still signed in, so the server lets this phone go
+    await stopPush().catch(() => {});
+
     try {
       const refreshToken = await AsyncStorage.getItem('refreshToken');
       if (refreshToken) {

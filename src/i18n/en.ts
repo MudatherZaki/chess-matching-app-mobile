@@ -283,6 +283,17 @@ const en = {
       chess960: 'Chess960',
     },
   },
+  // Banners shown inside the app for live events (phones also get push
+  // notifications when the app is in the background; their text comes from the server)
+  notices: {
+    joinRequestTitle: '{{name}} wants to join',
+    joinRequestBody: 'Tap to let them in or say no.',
+    approvedTitle: "You're in!",
+    approvedBody: 'Your request to join was approved.',
+    approvedBodyAt: 'Your request to join {{venue}} was approved.',
+    chatTitle: '{{name}} · {{venue}}',
+    chatTitleNoVenue: '{{name}}',
+  },
   joinedBanner: {
     joined: '{{name}} joined',
     going: { one: '{{count}} going', other: '{{count}} going' },
