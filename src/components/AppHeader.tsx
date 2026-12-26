@@ -8,8 +8,9 @@ import { useLocationStore } from '@/store/locationStore';
 import { Avatar } from './Avatar';
 import { colors, radius, spacing, typography } from '@/theme';
 import { flipIcon, t } from '@/i18n';
+import { APP_NAME } from '@/brand';
 
-export const APP_NAME = 'BlitzMate';
+export { APP_NAME };
 
 export default function AppHeader({
   subtitle,

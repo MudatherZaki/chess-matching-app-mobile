@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/store/authStore';
 import { useGatheringStore } from '@/store/gatheringStore';
+import { useTourStore } from '@/store/tourStore';
 import { useLocationStore } from '@/store/locationStore';
 import { useQuickMatchStore, pruneExpiredQuickMatches } from '@/store/quickMatchStore';
 import { useChatStore } from '@/store/chatStore';
@@ -32,6 +33,7 @@ import {
 } from '@/types';
 import { colors, fonts } from '@/theme';
 import { LoadingSpinner, JoinedBanner, IncomingQuickMatchPrompt, NoticeBanner } from '@/components';
+import AppTour from '@/components/AppTour';
 import { t, useI18nStore } from '@/i18n';
 
 // Auth screens
@@ -67,6 +69,9 @@ const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, () =>
   t('emailGate.gatheringsTitle'),
 );
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+// Tab bar height above the home-indicator inset
+const TAB_BAR_HEIGHT = 68;
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -214,6 +219,15 @@ const AppTabNavigator = () => {
       params: { screen: 'GatheringDetail', params: { gatheringId }, initial: false },
     });
   }, []);
+  const showTab = useCallback((tab: keyof AppTabParamList) => {
+    if (navigationRef.isReady()) navigationRef.navigate('App', { screen: tab });
+  }, []);
+  const startTourIfNew = useTourStore(s => s.startIfNew);
+
+  // First time in the app: walk the user around the tabs
+  useEffect(() => {
+    startTourIfNew();
+  }, [startTourIfNew]);
 
   const language = useI18nStore(s => s.language);
   const showNotice = useNoticeStore(s => s.show);
@@ -422,7 +436,7 @@ const AppTabNavigator = () => {
           tabBarStyle: {
             backgroundColor: colors.surface,
             borderTopColor: colors.borderLight,
-            height: 68 + bottom,
+            height: TAB_BAR_HEIGHT + bottom,
             paddingTop: 8,
             paddingBottom: 10 + bottom,
           },
@@ -470,6 +484,7 @@ const AppTabNavigator = () => {
         onAccept={onAcceptQuickMatch}
         onDecline={onDeclineQuickMatch}
       />
+      <AppTour tabBarHeight={TAB_BAR_HEIGHT} onShowTab={showTab} />
     </View>
   );
 };

@@ -462,6 +462,38 @@ const en = {
     logout: 'Log out',
     logoutConfirm: 'Are you sure you want to log out?',
     signedInAs: 'Signed in as {{email}}',
+    tour: 'Take the tour',
+    tourSub: 'A quick walk around the app',
+  },
+  tour: {
+    welcomeTitle: 'Welcome to {{appName}}',
+    welcomeBody:
+      '{{appName}} finds people near you who want to sit down and play chess face to face. No tournaments, no scores, just company and a board. Here is a quick look around.',
+    radarTitle: 'Radar: who is ready nearby',
+    radarBody:
+      'The Radar lists players close to you who are ready to play right now. Switch between the list and the map, and tap the distance to choose how far to look, from 1 to 1,000 km.',
+    beaconTitle: 'Turn on your beacon',
+    beaconBody:
+      'Ready for a game? Tap the card at the top of the Radar to drop a beacon. Choose how long you are free, or set your own time, and players nearby will see you.',
+    quickMatchTitle: 'Quick match',
+    quickMatchBody:
+      'Tap Play on someone in the list to ask for a game. They have 2 minutes to accept, and then you meet at their spot.',
+    gatheringsTitle: 'Gatherings',
+    gatheringsBody:
+      'Gatherings are meetups anyone nearby can join. Host your own or ask to join one, and any member can let you in. Each one shows how many players and boards it has, so bring a board if you can.',
+    profileTitle: 'Your profile',
+    profileBody:
+      'Add a photo and import your chess.com or Lichess ratings so people know what to expect. After a gathering you rate how people behaved, never how they played.',
+    settingsTitle: 'Settings',
+    settingsBody:
+      'Change the language, see blocked players and read about the app here. You can take this tour again from Settings at any time.',
+    safetyTitle: 'Stay safe',
+    safetyBody: 'Always meet in a public place, like a cafe, park or library. Enjoy your games!',
+    next: 'Next',
+    back: 'Back',
+    skip: 'Skip',
+    done: "Let's play",
+    counter: '{{current}} of {{total}}',
   },
   blocked: {
     loading: 'Loading blocked players...',
