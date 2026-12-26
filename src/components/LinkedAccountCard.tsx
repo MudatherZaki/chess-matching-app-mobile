@@ -6,22 +6,26 @@ import { LinkedAccount, LinkedPlatform } from '@/types';
 import { colors, spacing, typography } from '@/theme';
 import Card from './Card';
 import { IconTile, Tag } from './UI';
+import { dateFnsLocale, t } from '@/i18n';
 
 const PLATFORM: Record<LinkedPlatform, { name: string; icon: string; color: string }> = {
   lichess: { name: 'Lichess', icon: 'chess-knight', color: colors.warning },
   chesscom: { name: 'Chess.com', icon: 'chess-pawn', color: colors.secondary },
 };
 
-const CATEGORY_LABEL: Record<string, string> = {
-  ultraBullet: 'UltraBullet',
-  bullet: 'Bullet',
-  blitz: 'Blitz',
-  rapid: 'Rapid',
-  classical: 'Classical',
-  correspondence: 'Daily',
-  daily: 'Daily',
-  chess960: 'Chess960',
+const CATEGORY_KEY: Record<string, string> = {
+  ultraBullet: 'ultraBullet',
+  bullet: 'bullet',
+  blitz: 'blitz',
+  rapid: 'rapid',
+  classical: 'classical',
+  correspondence: 'daily',
+  daily: 'daily',
+  chess960: 'chess960',
 };
+
+const categoryLabel = (category: string) =>
+  CATEGORY_KEY[category] ? t(`linked.category.${CATEGORY_KEY[category]}`) : category;
 
 // Verified external account: per-time-control ratings, record and a link out
 export default function LinkedAccountCard({
@@ -48,7 +52,7 @@ export default function LinkedAccountCard({
             {account.verified ? (
               <Icon name="check-decagram" size={16} color={colors.primary} style={styles.verified} />
             ) : (
-              <Tag label="Unverified" color={colors.textTertiary} style={styles.unverified} />
+              <Tag label={t('linked.unverified')} color={colors.textTertiary} style={styles.unverified} />
             )}
           </View>
           <View style={styles.nameRow}>
@@ -63,7 +67,7 @@ export default function LinkedAccountCard({
         <TouchableOpacity
           hitSlop={8}
           onPress={() => Linking.openURL(account.profileUrl)}
-          accessibilityLabel={`Open ${platform.name} profile`}>
+          accessibilityLabel={t('linked.openProfile', { platform: platform.name })}>
           <Icon name="open-in-new" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
@@ -72,14 +76,15 @@ export default function LinkedAccountCard({
         <View style={styles.ratingGrid}>
           {account.ratings.map(r => (
             <View key={r.category} style={styles.ratingCell}>
-              <Text style={styles.ratingLabel}>{CATEGORY_LABEL[r.category] ?? r.category}</Text>
+              <Text style={styles.ratingLabel}>{categoryLabel(r.category)}</Text>
               <Text style={[styles.ratingValue, { color: platform.color }]}>
                 {r.rating}
                 {r.provisional ? '?' : ''}
               </Text>
               <View style={styles.ratingMeta}>
                 <Text style={styles.metaText}>
-                  {r.games} games{r.best && r.best > r.rating ? ` · peak ${r.best}` : ''}
+                  {t('linked.games', { count: r.games })}
+                  {r.best && r.best > r.rating ? ` · ${t('linked.peak', { rating: r.best })}` : ''}
                 </Text>
                 {r.progress ? (
                   <Text
@@ -96,23 +101,28 @@ export default function LinkedAccountCard({
           ))}
         </View>
       ) : (
-        <Text style={styles.empty}>No rated games yet</Text>
+        <Text style={styles.empty}>{t('linked.noRatedGames')}</Text>
       )}
 
       <View style={styles.recordRow}>
-        <Record value={account.wins} label="W" color={colors.primary} />
-        <Record value={account.losses} label="L" color={colors.danger} />
-        <Record value={account.draws} label="D" color={colors.secondary} />
+        <Record value={account.wins} label={t('linked.winShort')} color={colors.primary} />
+        <Record value={account.losses} label={t('linked.lossShort')} color={colors.danger} />
+        <Record value={account.draws} label={t('linked.drawShort')} color={colors.secondary} />
         <View style={styles.flex} />
         <Text style={styles.metaText}>
           {account.memberSince
-            ? `Member since ${new Date(account.memberSince).getFullYear()}`
-            : `${account.gamesPlayed} games`}
+            ? t('linked.memberSince', { year: new Date(account.memberSince).getFullYear() })
+            : t('linked.games', { count: account.gamesPlayed })}
         </Text>
       </View>
 
       <Text style={styles.synced}>
-        Synced {formatDistanceToNow(new Date(account.lastSyncedAt), { addSuffix: true })}
+        {t('linked.synced', {
+          ago: formatDistanceToNow(new Date(account.lastSyncedAt), {
+            addSuffix: true,
+            locale: dateFnsLocale(),
+          }),
+        })}
       </Text>
 
       {footer}

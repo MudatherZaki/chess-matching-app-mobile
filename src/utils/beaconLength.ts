@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 // How long a beacon stays on. The quick picks follow the clock: at 10 AM you
 // get "Rest of the morning", at 3 PM "This evening" (the afternoon is nearly
 // over), and so on. Players can also set any length themselves.
@@ -19,10 +20,10 @@ export interface BeaconPreset {
 
 // Parts of the day, by the hour they end (local time)
 const PERIODS = [
-  { key: 'morning', label: 'Rest of the morning', icon: 'weather-sunset-up', startsAt: 5, endsAt: 12 },
-  { key: 'afternoon', label: 'This afternoon', icon: 'weather-sunny', startsAt: 12, endsAt: 17 },
-  { key: 'evening', label: 'This evening', icon: 'weather-sunset-down', startsAt: 17, endsAt: 21 },
-  { key: 'night', label: 'Until midnight', icon: 'weather-night', startsAt: 21, endsAt: 24 },
+  { key: 'morning', icon: 'weather-sunset-up', startsAt: 5, endsAt: 12 },
+  { key: 'afternoon', icon: 'weather-sunny', startsAt: 12, endsAt: 17 },
+  { key: 'evening', icon: 'weather-sunset-down', startsAt: 17, endsAt: 21 },
+  { key: 'night', icon: 'weather-night', startsAt: 21, endsAt: 24 },
 ];
 
 // A part of the day is only worth offering if it lasts longer than the
@@ -45,13 +46,13 @@ export function periodPreset(now: Date): BeaconPreset | null {
     if (minutesUntilHour(now, p.endsAt) >= MIN_PERIOD_MINUTES) {
       return {
         key: p.key,
-        label: p.label,
+        label: t(`beacon.duration.${p.key}`),
         icon: p.icon,
         minutes: at => clampMinutes(minutesUntilHour(at, p.endsAt)),
         hint: at => {
           const minutes = clampMinutes(minutesUntilHour(at, p.endsAt));
           // "Until midnight" already says when; show how long instead
-          return p.endsAt === 24 ? formatLength(minutes) : `Until ${formatClock(endTime(at, minutes), at)}`;
+          return p.endsAt === 24 ? formatLength(minutes) : t('beacon.until', { time: formatClock(endTime(at, minutes), at) });
         },
       };
     }
@@ -59,9 +60,9 @@ export function periodPreset(now: Date): BeaconPreset | null {
   return null;
 }
 
-const fixed = (key: string, label: string, icon: string, minutes: number): BeaconPreset => ({
+const fixed = (key: string, icon: string, minutes: number): BeaconPreset => ({
   key,
-  label,
+  label: t(`beacon.duration.${key}`),
   icon,
   minutes: () => minutes,
   hint: () => formatLength(minutes),
@@ -70,9 +71,9 @@ const fixed = (key: string, label: string, icon: string, minutes: number): Beaco
 /** Three quick picks for right now. A fourth tile in the UI is "Custom". */
 export function beaconPresets(now: Date): BeaconPreset[] {
   return [
-    fixed('quick', 'Quick', 'lightning-bolt', 60),
-    fixed('session', 'Session', 'timer-outline', 120),
-    periodPreset(now) ?? fixed('long', 'Long', 'coffee-outline', 240),
+    fixed('quick', 'lightning-bolt', 60),
+    fixed('session', 'timer-outline', 120),
+    periodPreset(now) ?? fixed('long', 'coffee-outline', 240),
   ];
 }
 
@@ -88,15 +89,19 @@ export function endTime(now: Date, minutes: number): Date {
 export function formatLength(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (h === 0) return `${m} min`;
-  if (m === 0) return h === 1 ? '1 hour' : `${h} hours`;
-  return `${h} h ${m} min`;
+  if (h === 0) return t('time.min', { m });
+  if (m === 0) return t('common.hours', { count: h });
+  return t('time.hMin', { h, m });
 }
 
 /** "5:00 PM" in the phone's local time, plus "tomorrow" when it's past midnight */
 export function formatClock(date: Date, now: Date = new Date()): string {
   const h = date.getHours();
   const m = String(date.getMinutes()).padStart(2, '0');
-  const clock = `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
-  return date.getDate() !== now.getDate() ? `${clock} tomorrow` : clock;
+  const clock = t('time.clock', {
+    h: h % 12 === 0 ? 12 : h % 12,
+    m,
+    period: h < 12 ? t('time.am') : t('time.pm'),
+  });
+  return date.getDate() !== now.getDate() ? t('time.tomorrow', { clock }) : clock;
 }

@@ -6,6 +6,7 @@ import { apiClient } from '@/services/api';
 import { Card, Button, EmptyState, LoadingSpinner } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { timeUtils } from '@/utils';
+import { t } from '@/i18n';
 
 export default function BlockListScreen() {
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
@@ -36,14 +37,14 @@ export default function BlockListScreen() {
       await apiClient.unblockUser(id);
       setBlocked(prev => prev.filter(b => b.id !== id));
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.message || 'Failed to unblock');
+      Alert.alert(t('common.error'), e?.response?.data?.message || t('blocked.unblockFailed'));
     } finally {
       setUnblockingId(null);
     }
   };
 
   if (loading && blocked.length === 0) {
-    return <LoadingSpinner message="Loading blocked players..." />;
+    return <LoadingSpinner message={t('blocked.loading')} />;
   }
 
   return (
@@ -58,12 +59,12 @@ export default function BlockListScreen() {
             <View style={styles.info}>
               <Text style={styles.username}>@{item.blockedUsername}</Text>
               <Text style={styles.date}>
-                Blocked {timeUtils.formatDate(item.blockedAt)}
+                {t('blocked.on', { date: timeUtils.formatDate(item.blockedAt) })}
               </Text>
               {item.reason ? <Text style={styles.reason}>{item.reason}</Text> : null}
             </View>
             <Button
-              title="Unblock"
+              title={t('blocked.unblock')}
               variant="outline"
               size="sm"
               fullWidth={false}
@@ -76,8 +77,8 @@ export default function BlockListScreen() {
       ListEmptyComponent={
         <EmptyState
           icon="block"
-          title="No blocked players"
-          subtitle="Players you block will be listed here."
+          title={t('blocked.emptyTitle')}
+          subtitle={t('blocked.emptySub')}
         />
       }
     />

@@ -3,12 +3,13 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { IconTile } from './UI';
 import { colors, radius, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
 
 // Matches the server's per-person limit
 export const MAX_BOARDS = 20;
 
-export const boardsLabel = (n: number) => `${n} ${n === 1 ? 'board' : 'boards'}`;
-export const playersLabel = (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`;
+export const boardsLabel = (n: number) => t('common.boards', { count: n });
+export const playersLabel = (n: number) => t('common.players', { count: n });
 
 /**
  * "How many boards are you bringing?" with minus and plus buttons. Boards
@@ -18,8 +19,8 @@ export const playersLabel = (n: number) => `${n} ${n === 1 ? 'player' : 'players
 export default function BoardStepper({
   value,
   onChange,
-  title = 'Boards you’re bringing',
-  subtitle = 'Two players share a board',
+  title,
+  subtitle,
   disabled,
 }: {
   value: number;
@@ -33,12 +34,12 @@ export default function BoardStepper({
     <View style={styles.row}>
       <IconTile icon="checkerboard" color={color} />
       <View style={styles.info}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.sub}>{subtitle}</Text>
+        <Text style={styles.title}>{title ?? t('boards.bringingTitle')}</Text>
+        <Text style={styles.sub}>{subtitle ?? t('boards.bringingSub')}</Text>
       </View>
       <StepButton
         icon="minus"
-        label="One fewer board"
+        label={t('boards.fewer')}
         onPress={() => onChange(value - 1)}
         disabled={disabled || value <= 0}
       />
@@ -47,7 +48,7 @@ export default function BoardStepper({
       </Text>
       <StepButton
         icon="plus"
-        label="One more board"
+        label={t('boards.more')}
         onPress={() => onChange(value + 1)}
         disabled={disabled || value >= MAX_BOARDS}
       />
