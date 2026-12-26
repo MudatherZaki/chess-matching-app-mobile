@@ -9,6 +9,7 @@ import {
   AppHeader,
   Avatar,
   Button,
+  TourTarget,
   Card,
   Chip,
   EmptyState,
@@ -125,12 +126,13 @@ export default function GatheringsListScreen({ navigation }: Props) {
         style={styles.tabs}
       />
       {tab !== 'requests' && (
-        <Button
-          title={t('gatherings.host')}
-          icon="plus"
-          onPress={() => navigation.navigate('CreateGathering')}
-          style={styles.host}
-        />
+        <TourTarget id="gatherings.host" style={styles.host}>
+          <Button
+            title={t('gatherings.host')}
+            icon="plus"
+            onPress={() => navigation.navigate('CreateGathering')}
+          />
+        </TourTarget>
       )}
       {tab === 'nearby' && (
         <View style={styles.filters}>
