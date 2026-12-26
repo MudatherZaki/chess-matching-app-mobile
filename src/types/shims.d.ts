@@ -27,6 +27,7 @@ declare module 'react-native-maps' {
     onRegionChangeComplete?: (region: Region) => void;
     customMapStyle?: object[];
     userInterfaceStyle?: 'light' | 'dark';
+    showsUserLocation?: boolean;
   }
 
   export interface MarkerProps extends ViewProps {

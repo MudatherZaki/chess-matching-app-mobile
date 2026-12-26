@@ -12,10 +12,15 @@ import { ratingUtils } from '@/utils';
 export default function UserCard({
   user,
   onPress,
+  onPlay,
+  playLabel = 'Play',
   accent = colors.primary,
 }: {
   user: NearbyUser;
   onPress?: () => void;
+  // Quick match: ask them to play now
+  onPlay?: () => void;
+  playLabel?: string;
   accent?: string;
 }) {
   const rating = ratingUtils.best(user);
@@ -51,6 +56,12 @@ export default function UserCard({
             </Text>
           </View>
         </View>
+        {onPlay ? (
+          <TouchableOpacity style={[styles.play, { backgroundColor: accent }]} onPress={onPlay} activeOpacity={0.85}>
+            <Icon name="lightning-bolt" size={16} color={colors.textInverse} />
+            <Text style={styles.playText}>{playLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
       </TouchableOpacity>
 
       <View style={styles.tags}>
@@ -90,6 +101,21 @@ const styles = StyleSheet.create({
   info: {
     flex: 1,
     marginLeft: spacing.md,
+  },
+  play: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginLeft: spacing.sm,
+  },
+  playText: {
+    ...typography.caption,
+    fontWeight: '800',
+    color: colors.textInverse,
+    marginLeft: 4,
   },
   nameRow: {
     flexDirection: 'row',

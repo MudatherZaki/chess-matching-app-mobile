@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 import {
   Avatar,
   BoardStepper,
+  SafetyNote,
   Button,
   Card,
   Input,
@@ -195,6 +196,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
               <PersonRow person={r.requester} onPress={() => openProfile(r.requester)} bare />
               {r.message ? <Text style={styles.quote}>"{r.message}"</Text> : null}
               <Text style={styles.hint}>Lapses in {timeUtils.getTimeUntilExpiry(r.expiresAt)}</Text>
+              <SafetyNote style={styles.safety} />
               <View style={styles.actions}>
                 <Button
                   title="Not this time"
@@ -232,6 +234,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
             <View style={styles.joinBoards}>
               <BoardStepper value={joinBoards} onChange={setJoinBoards} />
             </View>
+            <SafetyNote />
             <Button
               title="Ask to join"
               icon="hand-wave-outline"
@@ -362,6 +365,7 @@ const styles = StyleSheet.create({
   },
   shortText: { ...typography.caption, color: colors.warning, marginLeft: 6, flex: 1 },
   joinBoards: { marginBottom: spacing.md },
+  safety: { marginTop: spacing.sm, marginBottom: 0 },
   hint: { ...typography.caption, color: colors.textSecondary, marginVertical: spacing.xs },
   cardTitle: { ...typography.h3, color: colors.textPrimary },
   quote: { ...typography.body, color: colors.textPrimary, fontStyle: 'italic', marginTop: spacing.sm },

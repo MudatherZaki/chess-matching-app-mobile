@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/store/authStore';
 import { useGatheringStore } from '@/store/gatheringStore';
+import { useLocationStore } from '@/store/locationStore';
+import { useQuickMatchStore, pruneExpiredQuickMatches } from '@/store/quickMatchStore';
 import { startRealtime, stopRealtime } from '@/services/realtime';
 import {
   RootStackParamList,
@@ -23,9 +25,10 @@ import {
   ProfileStackParamList,
   SettingsStackParamList,
   MemberJoinedPayload,
+  QuickMatch,
 } from '@/types';
 import { colors, fonts } from '@/theme';
-import { LoadingSpinner, JoinedBanner } from '@/components';
+import { LoadingSpinner, JoinedBanner, IncomingQuickMatchPrompt } from '@/components';
 
 // Auth screens
 import LoginScreen from '@/screens/auth/LoginScreen';
@@ -183,6 +186,14 @@ const AppTabNavigator = () => {
   // home-indicator inset back in
   const { bottom } = useSafeAreaInsets();
   const emailVerified = useAuthStore(s => s.user?.emailVerified !== false);
+  const myId = useAuthStore(s => s.user?.id);
+  const beaconChanged = useLocationStore(s => s.beaconChanged);
+  const incomingQuickMatch = useQuickMatchStore(s => s.incoming[0] ?? null);
+  const quickMatchReceived = useQuickMatchStore(s => s.received);
+  const quickMatchResolved = useQuickMatchStore(s => s.resolved);
+  const fetchQuickMatches = useQuickMatchStore(s => s.fetch);
+  const acceptQuickMatch = useQuickMatchStore(s => s.accept);
+  const declineQuickMatch = useQuickMatchStore(s => s.decline);
   const [joined, setJoined] = useState<MemberJoinedPayload | null>(null);
   const dismissJoined = useCallback(() => setJoined(null), []);
   const openGathering = useCallback((gatheringId: string) => {
@@ -190,6 +201,25 @@ const AppTabNavigator = () => {
       screen: 'GatheringsStack',
       params: { screen: 'GatheringDetail', params: { gatheringId }, initial: false },
     });
+  }, []);
+
+  const onAcceptQuickMatch = useCallback(
+    async (request: QuickMatch, boards: number) => {
+      const gatheringId = await acceptQuickMatch(request.id, boards);
+      fetchMine().catch(() => {});
+      if (gatheringId) openGathering(gatheringId);
+    },
+    [acceptQuickMatch, fetchMine, openGathering],
+  );
+  const onDeclineQuickMatch = useCallback(
+    (request: QuickMatch) => declineQuickMatch(request.id),
+    [declineQuickMatch],
+  );
+
+  // Requests last two minutes; drop them on time even if the server's notice is missed
+  useEffect(() => {
+    const timer = setInterval(pruneExpiredQuickMatches, 5000);
+    return () => clearInterval(timer);
   }, []);
 
   // Load join requests up front so the Gatherings badge is accurate, then keep
@@ -203,7 +233,29 @@ const AppTabNavigator = () => {
         console.warn('Failed to load join requests for tab badge:', error);
       });
     refresh();
+    const catchUpQuickMatches = () =>
+      fetchQuickMatches().catch(error => console.warn('Failed to load quick matches:', error));
+    catchUpQuickMatches();
     startRealtime({
+      onUserAvailabilityChanged: ({ userId, isAvailable }) => {
+        // The server switches your own beacon off once you're matched
+        if (userId === myId && !isAvailable) {
+          const { user, updateUser } = useAuthStore.getState();
+          if (user) updateUser({ ...user, isAvailable: false });
+        }
+        beaconChanged(userId, isAvailable);
+      },
+      onQuickMatchReceived: quickMatchReceived,
+      onQuickMatchResolved: payload => {
+        const wasMine = useQuickMatchStore.getState().outgoing?.id === payload.requestId;
+        quickMatchResolved(payload);
+        // Your request was accepted: you're in a gathering now, so go there
+        if (wasMine && payload.status === 'accepted' && payload.gatheringId) {
+          fetchMine().catch(() => {});
+          openGathering(payload.gatheringId);
+        }
+      },
+      onReconnected: catchUpQuickMatches,
       onJoinRequestReceived: refresh,
       onJoinRequestResolved: () => {
         refresh();
@@ -219,7 +271,18 @@ const AppTabNavigator = () => {
     return () => {
       stopRealtime();
     };
-  }, [emailVerified, fetchRequests, fetchMine, applyGatheringUpdate]);
+  }, [
+    emailVerified,
+    myId,
+    fetchRequests,
+    fetchMine,
+    applyGatheringUpdate,
+    beaconChanged,
+    fetchQuickMatches,
+    quickMatchReceived,
+    quickMatchResolved,
+    openGathering,
+  ]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -276,6 +339,11 @@ const AppTabNavigator = () => {
         />
       </AppTabs.Navigator>
       <JoinedBanner joined={joined} onPress={openGathering} onDismiss={dismissJoined} />
+      <IncomingQuickMatchPrompt
+        request={incomingQuickMatch}
+        onAccept={onAcceptQuickMatch}
+        onDecline={onDeclineQuickMatch}
+      />
     </View>
   );
 };

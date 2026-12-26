@@ -117,6 +117,7 @@ export interface SetAvailabilityRequest {
   latitude: number;
   longitude: number;
   expiresInHours?: number;
+  expiresInMinutes?: number;
 }
 
 export interface SetAvailabilityResponse {
@@ -128,10 +129,11 @@ export interface SetAvailabilityResponse {
 // Nearby Users
 export interface NearbyUser extends UserPublicProfile {
   distanceKm: number;
+  availableUntil?: string;
 }
 
 export interface NearbyUsersResponse {
-  // Where distances were measured from: your last beacon
+  // Where distances were measured from: your position, else your beacon
   center?: { latitude: number; longitude: number };
   users: NearbyUser[];
   count: number;
@@ -306,6 +308,32 @@ export interface UserAvailabilityChangedPayload {
   isAvailable: boolean;
 }
 
+// Quick match: ask a player whose beacon is live to play now. Accepting starts
+// a gathering where their beacon is, with both of you in it.
+export type QuickMatchStatus = 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled';
+
+export interface QuickMatch {
+  id: string;
+  sender: GatheringPerson;
+  recipient: GatheringPerson;
+  distanceKm: number;
+  status: QuickMatchStatus;
+  expiresAt: string;
+  createdAt: string;
+  gatheringId?: string;
+}
+
+export interface QuickMatchesResponse {
+  incoming: QuickMatch[];
+  outgoing?: QuickMatch | null;
+}
+
+export interface QuickMatchResolvedPayload {
+  requestId: string;
+  status: QuickMatchStatus;
+  gatheringId?: string;
+}
+
 export interface UserCameOnlinePayload {
   userId: string;
   username: string;
@@ -333,7 +361,8 @@ export type AppTabParamList = {
 
 export type HomeStackParamList = {
   Map: undefined;
-  UserProfile: { userId: string };
+  // player: set when opened from the Radar list, so you can quick match from the profile
+  UserProfile: { userId: string; player?: NearbyUser };
   SetAvailability: undefined;
 };
 

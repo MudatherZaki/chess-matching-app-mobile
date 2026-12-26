@@ -8,21 +8,27 @@ import {
   TouchableOpacity,
   Animated,
   Easing,
+  Alert,
 } from 'react-native';
 import MapView, { Marker, Circle, PROVIDER_DEFAULT } from 'react-native-maps';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { HomeStackParamList, NearbyUser } from '@/types';
-import { useLocationStore, RADIUS_OPTIONS_KM } from '@/store/locationStore';
+import { HomeStackParamList, Location, NearbyUser } from '@/types';
+import { useLocationStore, locateMe } from '@/store/locationStore';
+import { useQuickMatchStore } from '@/store/quickMatchStore';
 import {
   AppHeader,
   UserCard,
   EmptyState,
   LoadingSpinner,
   SegmentedControl,
+  SendQuickMatchSheet,
+  OutgoingQuickMatchCard,
+  RadiusPicker,
 } from '@/components';
+import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography, radius } from '@/theme';
-import { getCurrentLocation, requestLocationPermission, formatDistance } from '@/utils/geolocation';
+import { formatDistance } from '@/utils/geolocation';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Map'>;
 
@@ -34,34 +40,80 @@ type View_ = 'list' | 'radar';
 const ACCENTS = [colors.primary, colors.secondary];
 
 export default function MapScreen({ navigation }: Props) {
-  const { isAvailable, currentLocation, getNearbyUsers, isLoading, searchRadiusKm, setSearchRadius } =
-    useLocationStore();
+  const {
+    isAvailable,
+    currentLocation,
+    getNearbyUsers,
+    isLoading,
+    error,
+    searchRadiusKm,
+    setSearchRadius,
+    lastBeaconChange,
+  } = useLocationStore();
+  const { outgoing, send, cancel, lastResolved, clearLastResolved } = useQuickMatchStore();
   const [players, setPlayers] = useState<NearbyUser[]>([]);
   const [view, setView] = useState<View_>('list');
-  const [center, setCenter] = useState({ latitude: 30.0444, longitude: 31.2357 });
+  const [center, setCenter] = useState(currentLocation ?? { latitude: 30.0444, longitude: 31.2357 });
+  const [playWith, setPlayWith] = useState<NearbyUser | null>(null);
 
   const loadNearby = useCallback(async () => {
     try {
-      const granted = await requestLocationPermission();
-      let here = currentLocation;
-      if (granted && !here) {
-        here = await getCurrentLocation();
-      }
-      if (here) {
-        setCenter({ latitude: here.latitude, longitude: here.longitude });
-      }
-      const { users, center: searchedFrom } = await getNearbyUsers(searchRadiusKm);
-      // Distances are measured from your beacon, so the map centers there too
-      if (searchedFrom) setCenter(searchedFrom);
+      const here = await locateMe();
+      // The map opens on you
+      if (here) setCenter({ latitude: here.latitude, longitude: here.longitude });
+      const { users, center: searchedFrom } = await getNearbyUsers(searchRadiusKm, here);
+      if (!here && searchedFrom) setCenter(searchedFrom);
       setPlayers(users);
     } catch {
       // handled via store error state
     }
-  }, [currentLocation, getNearbyUsers, searchRadiusKm]);
+  }, [getNearbyUsers, searchRadiusKm]);
 
   useEffect(() => {
     loadNearby();
   }, [loadNearby]);
+
+  // Live beacon list: drop people the moment their beacon goes off, and look
+  // again when someone goes live (a short wait groups bursts of changes)
+  useEffect(() => {
+    if (!lastBeaconChange) return;
+    if (!lastBeaconChange.isAvailable) {
+      setPlayers(current => current.filter(p => p.id !== lastBeaconChange.userId));
+      return;
+    }
+    const timer = setTimeout(loadNearby, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastBeaconChange]);
+
+  // Tell the sender how their quick match ended (accepting opens the gathering)
+  useEffect(() => {
+    if (!lastResolved || lastResolved.status === 'accepted') return;
+    const who = lastResolved.username ? `@${lastResolved.username}` : 'They';
+    const message =
+      lastResolved.status === 'declined'
+        ? `${who} can't play right now.`
+        : lastResolved.status === 'expired'
+        ? `${who} didn't answer in time.`
+        : `${who} isn't available anymore.`;
+    clearLastResolved();
+    Alert.alert('No match this time', message);
+  }, [lastResolved, clearLastResolved]);
+
+  const position = useCallback(async () => {
+    const here = await locateMe();
+    if (!here) throw new Error('Turn on location so they can see how far away you are.');
+    return here;
+  }, []);
+
+  const sendQuickMatch = useCallback(
+    (player: NearbyUser, boards: number, at: Location) => send(player.id, boards, at),
+    [send],
+  );
+
+  const cancelQuickMatch = () => {
+    cancel().catch(() => Alert.alert('Error', "Couldn't cancel. It will expire on its own shortly."));
+  };
 
   const sorted = useMemo(
     () => [...players].sort((a, b) => a.distanceKm - b.distanceKm),
@@ -69,20 +121,17 @@ export default function MapScreen({ navigation }: Props) {
   );
 
 
-  const cycleRadius = () => {
-    const i = RADIUS_OPTIONS_KM.indexOf(searchRadiusKm as (typeof RADIUS_OPTIONS_KM)[number]);
-    setSearchRadius(RADIUS_OPTIONS_KM[(i + 1) % RADIUS_OPTIONS_KM.length]);
-  };
+  const [pickingRadius, setPickingRadius] = useState(false);
 
   const controls = (
     <View>
       <View style={styles.locationRow}>
-        <TouchableOpacity style={styles.locationPill} onPress={cycleRadius} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.locationPill} onPress={() => setPickingRadius(true)} activeOpacity={0.8}>
           <Icon name="map-marker-outline" size={18} color={colors.primary} />
           <Text style={styles.locationText} numberOfLines={1}>
             {currentLocation?.address || 'Your area'}
           </Text>
-          <Text style={styles.locationRadius}>• {searchRadiusKm}km</Text>
+          <Text style={styles.locationRadius}>• {formatKm(searchRadiusKm)}</Text>
           <Icon name="chevron-down" size={18} color={colors.textSecondary} />
         </TouchableOpacity>
         <View style={styles.activePill}>
@@ -106,11 +155,14 @@ export default function MapScreen({ navigation }: Props) {
   );
 
   const hero = (
-    <ScanCard
-      players={sorted}
-      isAvailable={isAvailable}
-      onPress={() => navigation.navigate('SetAvailability')}
-    />
+    <>
+      <ScanCard
+        players={sorted}
+        isAvailable={isAvailable}
+        onPress={() => navigation.navigate('SetAvailability')}
+      />
+      {outgoing ? <OutgoingQuickMatchCard request={outgoing} onCancel={cancelQuickMatch} /> : null}
+    </>
   );
 
   return (
@@ -126,6 +178,7 @@ export default function MapScreen({ navigation }: Props) {
               style={styles.map}
               customMapStyle={DARK_MAP_STYLE}
               userInterfaceStyle="dark"
+              showsUserLocation
               region={{
                 ...center,
                 latitudeDelta: (searchRadiusKm * 2.6) / 111,
@@ -138,7 +191,9 @@ export default function MapScreen({ navigation }: Props) {
                 fillColor="rgba(31, 242, 138, 0.08)"
                 strokeWidth={1.5}
               />
-              <Marker coordinate={center} title="You" pinColor={colors.primary} />
+              {currentLocation ? null : (
+                <Marker coordinate={center} title="You" pinColor={colors.primary} />
+              )}
             </MapView>
             <View style={styles.mapNote}>
               <Icon name="shield-lock-outline" size={14} color={colors.secondary} />
@@ -181,18 +236,36 @@ export default function MapScreen({ navigation }: Props) {
             <UserCard
               user={item}
               accent={ACCENTS[index % ACCENTS.length]}
-              onPress={() => navigation.navigate('UserProfile', { userId: item.id })}
+              onPress={() => navigation.navigate('UserProfile', { userId: item.id, player: item })}
+              onPlay={outgoing ? undefined : () => setPlayWith(item)}
             />
           )}
           ListEmptyComponent={
-            <EmptyState
-              icon="explore-off"
-              title="Nobody in range"
-              subtitle="Widen your radius or drop a beacon so players can find you."
-            />
+            error && players.length === 0 ? (
+              <EmptyState icon="location-off" title="Couldn't look around" subtitle={error} />
+            ) : (
+              <EmptyState
+                icon="explore-off"
+                title="Nobody in range"
+                subtitle="Widen your radius or drop a beacon so players can find you."
+              />
+            )
           }
         />
       )}
+
+      <RadiusPicker
+        visible={pickingRadius}
+        value={searchRadiusKm}
+        onChange={setSearchRadius}
+        onClose={() => setPickingRadius(false)}
+      />
+      <SendQuickMatchSheet
+        player={playWith}
+        getPosition={position}
+        onSend={sendQuickMatch}
+        onClose={() => setPlayWith(null)}
+      />
     </View>
   );
 }

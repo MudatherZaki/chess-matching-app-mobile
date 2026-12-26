@@ -16,6 +16,7 @@ import {
   RatingBadge,
   SectionHeader,
   SegmentedControl,
+  SafetyNote,
 } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
@@ -147,7 +148,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
               onOpen={() => open(item.gatheringId)}
               onApprove={() => act(item.id, () => approveRequest(item.id), [
                   `${item.requester.fullName || item.requester.username} is in!`,
-                  'They can see the venue now.',
+                  'They can see the venue now. For your safety, make sure it is a public place.',
                 ])}
               onReject={() => act(item.id, () => rejectRequest(item.id))}
             />
@@ -258,6 +259,7 @@ function RequestCard({
         {rating ? <RatingBadge label={rating.label} rating={rating.rating} /> : null}
       </TouchableOpacity>
       {request.message ? <Text style={styles.message}>"{request.message}"</Text> : null}
+      <SafetyNote style={styles.safety} />
       <View style={styles.actions}>
         <Button title="Not this time" variant="dark" onPress={onReject} disabled={busy} style={styles.grow} />
         <Button title="Let them in" icon="check" onPress={onApprove} loading={busy} style={[styles.grow, styles.approve]} />
@@ -267,6 +269,7 @@ function RequestCard({
 }
 
 const styles = StyleSheet.create({
+  safety: { marginTop: spacing.sm, marginBottom: 0 },
   flex: { flex: 1, backgroundColor: colors.background },
   grow: { flex: 1 },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },

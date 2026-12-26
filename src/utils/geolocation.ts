@@ -10,24 +10,45 @@ Geolocation.setRNConfiguration({
   locationProvider: 'playServices',
 });
 
+// Once granted, location stays granted for the app's lifetime (iOS restarts
+// the app if it's revoked in Settings), so don't ask again
+let permissionGranted = false;
+// One request at a time: screens that ask together share the answer
+let pendingRequest: Promise<boolean> | null = null;
+
+// How long to wait for iOS to answer. The library only calls back when iOS
+// reports a status change, so a second request after permission was already
+// given can wait forever.
+const PERMISSION_TIMEOUT_MS = 4000;
+
 // Request permissions (iOS specific)
 export const requestLocationPermission = async (): Promise<boolean> => {
+  if (permissionGranted) return true;
+  if (pendingRequest) return pendingRequest;
   try {
-    return new Promise(resolve => {
+    pendingRequest = new Promise<boolean>(resolve => {
+      // No answer in time: carry on and let the location request itself
+      // succeed or report that access is denied
+      const timer = setTimeout(() => resolve(true), PERMISSION_TIMEOUT_MS);
       Geolocation.requestAuthorization(
         () => {
-          // Permission granted
+          clearTimeout(timer);
           resolve(true);
         },
         () => {
-          // Permission denied
+          clearTimeout(timer);
           resolve(false);
         }
       );
     });
+    const granted = await pendingRequest;
+    permissionGranted = granted;
+    return granted;
   } catch (error) {
     console.error('Error requesting location permission:', error);
     return false;
+  } finally {
+    pendingRequest = null;
   }
 };
 
