@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   Animated,
   Easing,
-  Alert,
 } from 'react-native';
 import MapView, { Marker, Circle, PROVIDER_DEFAULT } from 'react-native-maps';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -30,6 +29,7 @@ import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography, radius } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
 import { flipIcon, t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Map'>;
 
@@ -98,7 +98,7 @@ export default function MapScreen({ navigation }: Props) {
         ? t('quickMatch.expired', { who })
         : t('quickMatch.unavailable', { who });
     clearLastResolved();
-    Alert.alert(t('quickMatch.noMatch'), message);
+    showAlert(t('quickMatch.noMatch'), message, undefined, { icon: 'timer-sand-complete' });
   }, [lastResolved, clearLastResolved]);
 
   const position = useCallback(async () => {
@@ -113,7 +113,7 @@ export default function MapScreen({ navigation }: Props) {
   );
 
   const cancelQuickMatch = () => {
-    cancel().catch(() => Alert.alert(t('common.error'), t('quickMatch.couldntCancel')));
+    cancel().catch(() => showError(t('common.error'), t('quickMatch.couldntCancel')));
   };
 
   const sorted = useMemo(

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { SettingsStackParamList } from '@/types';
@@ -8,6 +8,7 @@ import { useTourStore } from '@/store/tourStore';
 import { AppHeader, Button, Card, IconTile, SectionHeader } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { flipIcon, LanguageSetting, setLanguage, t, useI18nStore } from '@/i18n';
+import { showAlert } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Settings'>;
 
@@ -31,10 +32,10 @@ export default function SettingsScreen({ navigation }: Props) {
   const startTour = useTourStore(s => s.start);
 
   const handleLogout = () => {
-    Alert.alert(t('settings.logout'), t('settings.logoutConfirm'), [
+    showAlert(t('settings.logout'), t('settings.logoutConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('settings.logout'), style: 'destructive', onPress: () => logout() },
-    ]);
+    ], { icon: 'logout' });
   };
 
   const languageSetting = useI18nStore(s => s.setting);

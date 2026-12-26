@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Button from './Button';
+import { DialogHost, dismissTopDialog } from './AppDialog';
 import Input from './Input';
 import Slider from './Slider';
 import { Chip } from './UI';
@@ -69,7 +70,7 @@ export default function RadiusPicker({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => dismissTopDialog() || onClose()}>
       <View style={styles.backdrop}>
         <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card}>
@@ -112,6 +113,7 @@ export default function RadiusPicker({
             style={styles.apply}
           />
         </View>
+        <DialogHost />
       </View>
     </Modal>
   );

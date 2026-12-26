@@ -1,0 +1,8 @@
+<resources>
+    <string name="channel_quick_match">المباريات السريعة</string>
+    <string name="channel_quick_match_description">لاعب قريب يريد اللعب الآن، أو تم قبول مباراتك السريعة</string>
+    <string name="channel_gatherings">التجمعات</string>
+    <string name="channel_gatherings_description">طلبات الانضمام والموافقات واللاعبون الجدد وتذكيرات البدء</string>
+    <string name="channel_chat">الدردشة الجماعية</string>
+    <string name="channel_chat_description">الرسائل الجديدة في تجمعاتك</string>
+</resources>

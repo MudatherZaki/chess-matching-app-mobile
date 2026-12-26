@@ -16,7 +16,10 @@ import { useGatheringStore } from '@/store/gatheringStore';
 import { useTourStore } from '@/store/tourStore';
 import { useLocationStore } from '@/store/locationStore';
 import { useQuickMatchStore, pruneExpiredQuickMatches } from '@/store/quickMatchStore';
+import { useChatStore } from '@/store/chatStore';
 import { startRealtime, stopRealtime } from '@/services/realtime';
+import { startPush, PushData } from '@/services/push';
+import { Notice, useNoticeStore } from '@/store/noticeStore';
 import {
   RootStackParamList,
   AuthStackParamList,
@@ -29,9 +32,9 @@ import {
   QuickMatch,
 } from '@/types';
 import { colors, fonts } from '@/theme';
-import { LoadingSpinner, JoinedBanner, IncomingQuickMatchPrompt } from '@/components';
+import { LoadingSpinner, JoinedBanner, IncomingQuickMatchPrompt, NoticeBanner } from '@/components';
 import AppTour from '@/components/AppTour';
-import { t } from '@/i18n';
+import { t, useI18nStore } from '@/i18n';
 
 // Auth screens
 import LoginScreen from '@/screens/auth/LoginScreen';
@@ -49,6 +52,7 @@ import GatheringsListScreen from '@/screens/gatherings/GatheringsListScreen';
 import GatheringDetailScreen from '@/screens/gatherings/GatheringDetailScreen';
 import CreateGatheringScreen from '@/screens/gatherings/CreateGatheringScreen';
 import ReviewGatheringScreen from '@/screens/gatherings/ReviewGatheringScreen';
+import GatheringChatScreen from '@/screens/gatherings/GatheringChatScreen';
 
 // Profile stack screens
 import ProfileScreen from '@/screens/profile/ProfileScreen';
@@ -155,6 +159,11 @@ const GatheringsStackNavigator = () => (
       component={ReviewGatheringScreen}
       options={() => ({ headerTitle: t('nav.howDidItGo') })}
     />
+    <GatheringsStack.Screen
+      name="GatheringChat"
+      component={GatheringChatScreen}
+      options={() => ({ headerTitle: t('nav.groupChat') })}
+    />
   </GatheringsStack.Navigator>
 );
 
@@ -220,6 +229,56 @@ const AppTabNavigator = () => {
     startTourIfNew();
   }, [startTourIfNew]);
 
+  const language = useI18nStore(s => s.language);
+  const showNotice = useNoticeStore(s => s.show);
+
+  // Where a push notification or an in-app notice leads when tapped
+  const openTarget = useCallback(
+    (data: PushData) => {
+      const { gatheringId } = data;
+      if (data.type === 'quick_match_request') {
+        // The incoming prompt shows over the Radar once it's loaded
+        fetchQuickMatches().catch(() => {});
+        navigationRef.navigate('App', { screen: 'HomeStack' });
+        return;
+      }
+      if (!gatheringId) return;
+      fetchMine().catch(() => {});
+      fetchRequests().catch(() => {});
+      if (data.type === 'chat_message') {
+        navigationRef.navigate('App', {
+          screen: 'GatheringsStack',
+          params: { screen: 'GatheringChat', params: { gatheringId }, initial: false },
+        });
+      } else {
+        openGathering(gatheringId);
+      }
+    },
+    [fetchQuickMatches, fetchMine, fetchRequests, openGathering],
+  );
+  const onNoticePress = useCallback((notice: Notice) => openTarget(notice.target), [openTarget]);
+
+  // Push notifications (Android). Registered in the app's language, so the
+  // server writes them in it.
+  useEffect(() => {
+    if (!emailVerified || !myId) return;
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    const tapped = (data: PushData) => {
+      // Signing in may still be settling when a tap launches the app
+      if (navigationRef.isReady()) openTarget(data);
+      else setTimeout(() => openTarget(data), 500);
+    };
+    startPush(language, tapped).then(unsubscribe => {
+      if (cancelled) unsubscribe();
+      else stop = unsubscribe;
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [emailVerified, myId, language, openTarget]);
+
   const onAcceptQuickMatch = useCallback(
     async (request: QuickMatch, boards: number) => {
       const gatheringId = await acceptQuickMatch(request.id, boards);
@@ -272,17 +331,69 @@ const AppTabNavigator = () => {
           openGathering(payload.gatheringId);
         }
       },
-      onReconnected: catchUpQuickMatches,
-      onJoinRequestReceived: refresh,
-      onJoinRequestResolved: () => {
+      onJoinRequestReceived: ({ gatheringId, requester }) => {
         refresh();
-        fetchMine().catch(() => {});
+        const venue = useGatheringStore.getState().mine.find(g => g.id === gatheringId)?.venueName;
+        showNotice({
+          icon: 'account-plus',
+          title: t('notices.joinRequestTitle', {
+            name: requester.fullName || `@${requester.username}`,
+          }),
+          body: venue ? `${venue} · ${t('notices.joinRequestBody')}` : t('notices.joinRequestBody'),
+          person: { username: requester.username, photoUrl: requester.photoUrl },
+          target: { type: 'join_request', gatheringId },
+        });
+      },
+      onJoinRequestResolved: ({ gatheringId, status }) => {
+        refresh();
+        const loaded = fetchMine().catch(() => {});
+        if (status === 'approved') {
+          // You're a member now, so the venue is in your gatherings once they load
+          loaded.then(() => {
+            const venue = useGatheringStore.getState().mine.find(g => g.id === gatheringId)?.venueName;
+            showNotice({
+              icon: 'check-circle',
+              title: t('notices.approvedTitle'),
+              body: venue ? t('notices.approvedBodyAt', { venue }) : t('notices.approvedBody'),
+              target: { type: 'join_approved', gatheringId },
+            });
+          });
+        }
       },
       onMemberJoined: setJoined,
       onGatheringUpdated: payload => {
         applyGatheringUpdate(payload);
         refresh();
         fetchMine().catch(() => {});
+        // Someone joined or left: the open chat's receipts need their names
+        const { openChatId, load } = useChatStore.getState();
+        if (openChatId === payload.gatheringId) load(payload.gatheringId).catch(() => {});
+      },
+      onGatheringMessageReceived: ({ message }) => {
+        const chat = useChatStore.getState();
+        chat.receive(message);
+        // Not your own, and not the chat you're looking at
+        if (message.sender.id === myId || chat.openChatId === message.gatheringId) return;
+        const name = message.sender.fullName || `@${message.sender.username}`;
+        const venue = useGatheringStore
+          .getState()
+          .mine.find(g => g.id === message.gatheringId)?.venueName;
+        showNotice({
+          icon: 'chat',
+          title: venue
+            ? t('notices.chatTitle', { name, venue })
+            : t('notices.chatTitleNoVenue', { name }),
+          body: message.body,
+          person: { username: message.sender.username, photoUrl: message.sender.photoUrl },
+          target: { type: 'chat_message', gatheringId: message.gatheringId },
+        });
+      },
+      onGatheringChatReceipt: payload => useChatStore.getState().applyReceipt(payload),
+      // Events sent while the connection was down never arrive, so catch up
+      onReconnected: () => {
+        catchUpQuickMatches();
+        const { openChatId, load } = useChatStore.getState();
+        if (openChatId) load(openChatId).catch(() => {});
       },
     });
     return () => {
@@ -299,13 +410,24 @@ const AppTabNavigator = () => {
     quickMatchReceived,
     quickMatchResolved,
     openGathering,
+    showNotice,
   ]);
+
+  // Chat state belongs to the signed-in account and is dropped on sign-out
+  useEffect(() => {
+    if (!myId) return;
+    useChatStore.getState().setUser(myId);
+    return () => useChatStore.getState().reset();
+  }, [myId]);
 
   return (
     <View style={{ flex: 1 }}>
       <AppTabs.Navigator
         screenOptions={({ route }: { route: { name: keyof AppTabParamList } }) => ({
           headerShown: false,
+          // Android resizes the window for the keyboard, which would otherwise
+          // lift the tab bar above it and squeeze screens like the chat
+          tabBarHideOnKeyboard: true,
           tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
             <Icon name={TAB_ICONS[route.name]} size={focused ? 26 : 24} color={color} />
           ),
@@ -356,6 +478,7 @@ const AppTabNavigator = () => {
         />
       </AppTabs.Navigator>
       <JoinedBanner joined={joined} onPress={openGathering} onDismiss={dismissJoined} />
+      <NoticeBanner onPress={onNoticePress} />
       <IncomingQuickMatchPrompt
         request={incomingQuickMatch}
         onAccept={onAcceptQuickMatch}

@@ -8,9 +8,12 @@ export { default as GatheringCard, STATUS_LABELS, formatWindow } from './Gatheri
 export { default as BoardStepper, MAX_BOARDS, boardsLabel, playersLabel } from './BoardStepper';
 export { default as LinkedAccountCard } from './LinkedAccountCard';
 export { default as JoinedBanner } from './JoinedBanner';
+export { default as NoticeBanner } from './NoticeBanner';
 export { default as AppHeader, APP_NAME, BrandMark } from './AppHeader';
 export { Tag, Chip, Toggle, SegmentedControl, SectionHeader, IconTile, IconButton } from './UI';
 export type { SegmentOption } from './UI';
 export { SendQuickMatchSheet, IncomingQuickMatchPrompt, OutgoingQuickMatchCard, useSecondsLeft } from './QuickMatch';
 export { default as SafetyNote, safetyText } from './SafetyNote';
 export { default as RadiusPicker } from './RadiusPicker';
+export { showAlert, showError, DialogHost, dismissTopDialog } from './AppDialog';
+export type { DialogButton, DialogOptions, DialogTone } from './AppDialog';

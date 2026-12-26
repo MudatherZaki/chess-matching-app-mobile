@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GatheringsStackParamList } from '@/types';
@@ -10,6 +10,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'CreateGathering'>;
 
@@ -58,7 +59,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
 
   const handleCreate = async () => {
     if (!venueName.trim()) {
-      Alert.alert(t('create.whereTitle'), t('create.whereBody'));
+      showAlert(t('create.whereTitle'), t('create.whereBody'), undefined, { icon: 'map-marker-question-outline' });
       return;
     }
     setSaving(true);
@@ -74,7 +75,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
       });
       navigation.replace('GatheringDetail', { gatheringId: gathering.id });
     } catch (e: any) {
-      Alert.alert(t('create.couldntCreate'), e?.response?.data?.message || t('common.tryAgain'));
+      showError(t('create.couldntCreate'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setSaving(false);
     }

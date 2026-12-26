@@ -1,8 +1,8 @@
-import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, Alert, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import { GatheringsStackParamList, JoinRequest } from '@/types';
+import { Gathering, GatheringsStackParamList, JoinRequest } from '@/types';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
 import {
@@ -22,10 +22,15 @@ import { colors, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringsList'>;
 
 type Tab = 'nearby' | 'mine' | 'requests';
+
+// A gathering you're in that hasn't ended or been called off
+const isCurrent = (g: Gathering, now = Date.now()) =>
+  (g.status === 'open' || g.status === 'gathered') && new Date(g.endsAt).getTime() > now;
 
 export default function GatheringsListScreen({ navigation }: Props) {
   const {
@@ -46,6 +51,18 @@ export default function GatheringsListScreen({ navigation }: Props) {
   } = useGatheringStore();
   const { currentLocation, searchRadiusKm } = useLocationStore();
   const [tab, setTab] = useState<Tab>('nearby');
+  // Once you pick a tab yourself, the screen stops choosing for you
+  const pickedTab = useRef(false);
+  const chooseTab = useCallback((next: Tab) => {
+    pickedTab.current = true;
+    setTab(next);
+  }, []);
+
+  // You're in a gathering right now: open on Mine so it's the first thing you see
+  const inCurrentGathering = mine.some(g => isCurrent(g));
+  useEffect(() => {
+    if (inCurrentGathering && !pickedTab.current) setTab('mine');
+  }, [inCurrentGathering]);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // The store records failures in `error`; catch here only to avoid unhandled rejections
@@ -79,10 +96,10 @@ export default function GatheringsListScreen({ navigation }: Props) {
     setBusyId(id);
     try {
       await action();
-      if (done) Alert.alert(...done);
+      if (done) showAlert(done[0], done[1], undefined, { tone: 'success' });
       fetchMine().catch(() => {});
     } catch (e: any) {
-      Alert.alert(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
+      showError(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setBusyId(null);
     }
@@ -104,7 +121,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
           },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={chooseTab}
         style={styles.tabs}
       />
       {tab !== 'requests' && (

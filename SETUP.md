@@ -87,6 +87,23 @@ react-native run-android
 
 ---
 
+### 4. Push notifications (Android)
+
+Push goes through Firebase Cloud Messaging. Without the Firebase file below the
+app still builds and runs; it just shows notices only while it's open.
+
+1. In the Firebase console, add an Android app with package name
+   `com.chessmatchingapp` and download `google-services.json`.
+2. Put it at `android/app/google-services.json` and rebuild.
+3. On the server, set `Push__Firebase__ServiceAccountJson` to the contents of a
+   service account key (Project settings > Service accounts > Generate new private key).
+
+iPhones don't get push yet: that needs the paid Apple Developer Program. Firebase
+is left out of the iOS build (`react-native.config.js`), and iPhones show the
+same notices as in-app banners while the app is open.
+
+---
+
 ## 📦 Dependencies Overview
 
 ### Navigation

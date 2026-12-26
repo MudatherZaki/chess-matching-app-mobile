@@ -7,6 +7,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from '@services/api';
 import {
+  GatheringChatReceiptPayload,
+  GatheringMessageReceivedPayload,
   GatheringUpdatedPayload,
   JoinRequestReceivedPayload,
   JoinRequestResolvedPayload,
@@ -24,7 +26,9 @@ export interface RealtimeHandlers {
   onUserAvailabilityChanged?: (payload: UserAvailabilityChangedPayload) => void;
   onQuickMatchReceived?: (payload: QuickMatch) => void;
   onQuickMatchResolved?: (payload: QuickMatchResolvedPayload) => void;
-  // After a dropped connection comes back, so missed events can be caught up on
+  onGatheringMessageReceived?: (payload: GatheringMessageReceivedPayload) => void;
+  onGatheringChatReceipt?: (payload: GatheringChatReceiptPayload) => void;
+  // After an automatic reconnect, so screens can catch up on what they missed
   onReconnected?: () => void;
 }
 
@@ -63,6 +67,8 @@ export async function startRealtime(handlers: RealtimeHandlers) {
   on('UserAvailabilityChanged', handlers.onUserAvailabilityChanged);
   on('QuickMatchReceived', handlers.onQuickMatchReceived);
   on('QuickMatchResolved', handlers.onQuickMatchResolved);
+  on('GatheringMessageReceived', handlers.onGatheringMessageReceived);
+  on('GatheringChatReceipt', handlers.onGatheringChatReceipt);
   if (handlers.onReconnected) {
     const onReconnected = handlers.onReconnected;
     connection.onreconnected(() => {
