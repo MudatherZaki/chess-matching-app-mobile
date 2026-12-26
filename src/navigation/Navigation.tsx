@@ -15,6 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
 import { useQuickMatchStore, pruneExpiredQuickMatches } from '@/store/quickMatchStore';
+import { useChatStore } from '@/store/chatStore';
 import { startRealtime, stopRealtime } from '@/services/realtime';
 import {
   RootStackParamList,
@@ -47,6 +48,7 @@ import GatheringsListScreen from '@/screens/gatherings/GatheringsListScreen';
 import GatheringDetailScreen from '@/screens/gatherings/GatheringDetailScreen';
 import CreateGatheringScreen from '@/screens/gatherings/CreateGatheringScreen';
 import ReviewGatheringScreen from '@/screens/gatherings/ReviewGatheringScreen';
+import GatheringChatScreen from '@/screens/gatherings/GatheringChatScreen';
 
 // Profile stack screens
 import ProfileScreen from '@/screens/profile/ProfileScreen';
@@ -149,6 +151,11 @@ const GatheringsStackNavigator = () => (
       name="ReviewGathering"
       component={ReviewGatheringScreen}
       options={() => ({ headerTitle: t('nav.howDidItGo') })}
+    />
+    <GatheringsStack.Screen
+      name="GatheringChat"
+      component={GatheringChatScreen}
+      options={() => ({ headerTitle: t('nav.groupChat') })}
     />
   </GatheringsStack.Navigator>
 );
@@ -258,7 +265,6 @@ const AppTabNavigator = () => {
           openGathering(payload.gatheringId);
         }
       },
-      onReconnected: catchUpQuickMatches,
       onJoinRequestReceived: refresh,
       onJoinRequestResolved: () => {
         refresh();
@@ -269,6 +275,17 @@ const AppTabNavigator = () => {
         applyGatheringUpdate(payload);
         refresh();
         fetchMine().catch(() => {});
+        // Someone joined or left: the open chat's receipts need their names
+        const { openChatId, load } = useChatStore.getState();
+        if (openChatId === payload.gatheringId) load(payload.gatheringId).catch(() => {});
+      },
+      onGatheringMessageReceived: ({ message }) => useChatStore.getState().receive(message),
+      onGatheringChatReceipt: payload => useChatStore.getState().applyReceipt(payload),
+      // Events sent while the connection was down never arrive, so catch up
+      onReconnected: () => {
+        catchUpQuickMatches();
+        const { openChatId, load } = useChatStore.getState();
+        if (openChatId) load(openChatId).catch(() => {});
       },
     });
     return () => {
@@ -287,11 +304,21 @@ const AppTabNavigator = () => {
     openGathering,
   ]);
 
+  // Chat state belongs to the signed-in account and is dropped on sign-out
+  useEffect(() => {
+    if (!myId) return;
+    useChatStore.getState().setUser(myId);
+    return () => useChatStore.getState().reset();
+  }, [myId]);
+
   return (
     <View style={{ flex: 1 }}>
       <AppTabs.Navigator
         screenOptions={({ route }: { route: { name: keyof AppTabParamList } }) => ({
           headerShown: false,
+          // Android resizes the window for the keyboard, which would otherwise
+          // lift the tab bar above it and squeeze screens like the chat
+          tabBarHideOnKeyboard: true,
           tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
             <Icon name={TAB_ICONS[route.name]} size={focused ? 26 : 24} color={color} />
           ),
