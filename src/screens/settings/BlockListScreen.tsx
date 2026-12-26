@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { BlockedUser } from '@/types';
 import { apiClient } from '@/services/api';
@@ -7,6 +7,7 @@ import { Card, Button, EmptyState, LoadingSpinner } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showError } from '@/components/AppDialog';
 
 export default function BlockListScreen() {
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
@@ -37,7 +38,7 @@ export default function BlockListScreen() {
       await apiClient.unblockUser(id);
       setBlocked(prev => prev.filter(b => b.id !== id));
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.response?.data?.message || t('blocked.unblockFailed'));
+      showError(t('common.error'), e?.response?.data?.message || t('blocked.unblockFailed'));
     } finally {
       setUnblockingId(null);
     }

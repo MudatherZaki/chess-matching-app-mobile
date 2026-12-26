@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, Linking, Platform, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Linking, Platform, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -29,6 +29,7 @@ import { colors, spacing, typography } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringDetail'>;
 
@@ -54,7 +55,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       setGathering(loaded);
       noteChat(gatheringId, loaded.lastMessageAt, loaded.myChatReadUpTo);
     } catch (e: any) {
-      Alert.alert(t('detail.unavailable'), e?.response?.data?.message || t('detail.maybeCancelled'));
+      showError(t('detail.unavailable'), e?.response?.data?.message || t('detail.maybeCancelled'));
       navigation.goBack();
     } finally {
       setLoading(false);
@@ -83,14 +84,14 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       await action();
       after ? after() : await load();
     } catch (e: any) {
-      Alert.alert(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
+      showError(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setBusy(null);
     }
   };
 
   const confirm = (title: string, body: string, action: () => void) =>
-    Alert.alert(title, body, [
+    showAlert(title, body, [
       { text: t('common.notNow'), style: 'cancel' },
       { text: t('common.yes'), style: 'destructive', onPress: action },
     ]);

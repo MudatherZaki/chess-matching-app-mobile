@@ -1,7 +1,6 @@
 import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -29,6 +28,7 @@ import { Avatar, Button, EmptyState, LoadingSpinner } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringChat'>;
 
@@ -87,7 +87,7 @@ export default function GatheringChatScreen({ route, navigation }: Props) {
     } catch (e) {
       // Give the text back so nothing typed is lost
       setDraft(current => current || body);
-      Alert.alert(t('chat.notSent'), errorMessage(e, t('common.tryAgain')));
+      showError(t('chat.notSent'), errorMessage(e, t('common.tryAgain')));
       // The chat may have just closed; pick up the new state
       refresh();
     }
@@ -95,7 +95,7 @@ export default function GatheringChatScreen({ route, navigation }: Props) {
 
   const loadEarlier = () => {
     loadOlder(gatheringId).catch(e =>
-      Alert.alert(t('chat.loadOlderFailed'), errorMessage(e, t('common.tryAgain'))),
+      showError(t('chat.loadOlderFailed'), errorMessage(e, t('common.tryAgain'))),
     );
   };
 
@@ -207,7 +207,9 @@ const showReceipts = (message: ChatMessage, receipts: Record<string, ChatReceipt
     deliveredTo.length > 0 && t('chat.deliveredTo', { names: names(deliveredTo) }),
     waitingOn.length > 0 && t('chat.notDelivered', { names: names(waitingOn) }),
   ].filter(Boolean);
-  Alert.alert(t('chat.info'), lines.length > 0 ? lines.join('\n\n') : t('chat.alone'));
+  showAlert(t('chat.info'), lines.length > 0 ? lines.join('\n\n') : t('chat.alone'), undefined, {
+    icon: 'account-group-outline',
+  });
 };
 
 function MessageRow({

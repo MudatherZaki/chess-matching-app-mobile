@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { HomeStackParamList } from '@/types';
@@ -19,6 +19,7 @@ import {
 } from '@/utils/beaconLength';
 import Slider from '@/components/Slider';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 const CUSTOM = 'custom';
 const CUSTOM_SPAN = MAX_BEACON_MINUTES - MIN_BEACON_MINUTES;
@@ -55,7 +56,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
     try {
       await setUnavailable();
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.message || t('errors.updateAvailability'));
+      showError(t('common.error'), e?.message || t('errors.updateAvailability'));
     }
   };
 
@@ -64,14 +65,14 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
     try {
       const granted = await requestLocationPermission();
       if (!granted) {
-        Alert.alert(t('beacon.locationNeeded'), t('beacon.enableLocation'));
+        showAlert(t('beacon.locationNeeded'), t('beacon.enableLocation'), undefined, { icon: 'map-marker-off-outline' });
         return;
       }
       const location = await getCurrentLocation();
       await setAvailability(location, minutesFor(new Date()));
-      Alert.alert(t('beacon.liveTitle'), t('beacon.liveBody'));
+      showAlert(t('beacon.liveTitle'), t('beacon.liveBody'), undefined, { tone: 'success', icon: 'access-point' });
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.message || t('errors.noLocation'));
+      showError(t('common.error'), e?.message || t('errors.noLocation'));
     } finally {
       setLocating(false);
     }
