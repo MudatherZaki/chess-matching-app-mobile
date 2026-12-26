@@ -14,3 +14,5 @@ export type { SegmentOption } from './UI';
 export { SendQuickMatchSheet, IncomingQuickMatchPrompt, OutgoingQuickMatchCard, useSecondsLeft } from './QuickMatch';
 export { default as SafetyNote, safetyText } from './SafetyNote';
 export { default as RadiusPicker } from './RadiusPicker';
+export { showAlert, showError, DialogHost, dismissTopDialog } from './AppDialog';
+export type { DialogButton, DialogOptions, DialogTone } from './AppDialog';

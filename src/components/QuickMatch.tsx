@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Button from './Button';
 import BoardStepper, { boardsLabel } from './BoardStepper';
@@ -11,6 +11,7 @@ import { ratingUtils } from '@/utils';
 import { formatDistance } from '@/utils/geolocation';
 import { errorMessage } from '@services/api';
 import { t } from '@/i18n';
+import { DialogHost, dismissTopDialog, showError } from './AppDialog';
 
 /** Seconds left until an ISO time, ticking every second. */
 export function useSecondsLeft(until?: string | null) {
@@ -50,10 +51,16 @@ function PersonRow({ person, sub }: { person: GatheringPerson | NearbyUser; sub:
 
 function Sheet({ visible, onClose, children }: { visible: boolean; onClose?: () => void; children: React.ReactNode }) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => dismissTopDialog() || onClose?.()}>
       <View style={styles.backdrop}>
         {onClose ? <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} /> : null}
         <View style={styles.sheet}>{children}</View>
+        {/* Popups raised while the sheet is open have to be drawn inside it */}
+        <DialogHost />
       </View>
     </Modal>
   );
@@ -84,7 +91,7 @@ export function SendQuickMatchSheet({
       await onSend(player, boards, await getPosition());
       onClose();
     } catch (error: any) {
-      Alert.alert(t('quickMatch.couldntSend'), errorMessage(error, t('common.tryAgain')));
+      showError(t('quickMatch.couldntSend'), errorMessage(error, t('common.tryAgain')));
     } finally {
       setSending(false);
     }
@@ -141,7 +148,7 @@ export function IncomingQuickMatchPrompt({
       if (kind === 'accept') await onAccept(request, boards);
       else await onDecline(request);
     } catch (error: any) {
-      Alert.alert(
+      showError(
         kind === 'accept' ? t('quickMatch.couldntStart') : t('quickMatch.couldntDecline'),
         errorMessage(error, t('common.tryAgain')),
       );

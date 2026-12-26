@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { Gathering, GatheringsStackParamList, JoinRequest } from '@/types';
@@ -22,6 +22,7 @@ import { colors, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringsList'>;
 
@@ -95,10 +96,10 @@ export default function GatheringsListScreen({ navigation }: Props) {
     setBusyId(id);
     try {
       await action();
-      if (done) Alert.alert(...done);
+      if (done) showAlert(done[0], done[1], undefined, { tone: 'success' });
       fetchMine().catch(() => {});
     } catch (e: any) {
-      Alert.alert(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
+      showError(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setBusyId(null);
     }

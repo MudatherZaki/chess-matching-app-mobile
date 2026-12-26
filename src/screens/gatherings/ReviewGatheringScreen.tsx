@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Gathering, GatheringsStackParamList, ReviewTag } from '@/types';
 import { apiClient } from '@/services/api';
@@ -8,6 +8,7 @@ import { Avatar, Button, Card, Chip, Input, LoadingSpinner, Toggle } from '@/com
 import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'ReviewGathering'>;
 
@@ -34,7 +35,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
       .getGathering(gatheringId)
       .then(setGathering)
       .catch(() => {
-        Alert.alert(t('common.error'), t('review.couldntLoad'));
+        showError(t('common.error'), t('review.couldntLoad'));
         navigation.goBack();
       });
   }, [gatheringId, navigation]);
@@ -76,14 +77,14 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
     }
     setSaving(false);
     if (failed.length) {
-      Alert.alert(
+      showError(
         t('review.someFailed'),
         t('review.someFailedBody', { names: failed.join(t('common.listSeparator')) }),
       );
     } else {
-      Alert.alert(t('review.thanks'), t('review.thanksBody'), [
+      showAlert(t('review.thanks'), t('review.thanksBody'), [
         { text: t('common.ok'), onPress: () => navigation.goBack() },
-      ]);
+      ], { tone: 'success', icon: 'heart-outline' });
     }
   };
 

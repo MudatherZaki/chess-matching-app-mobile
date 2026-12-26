@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinkedPlatform, ProfileStackParamList } from '@/types';
 import { useAuthStore } from '@/store/authStore';
@@ -8,6 +8,7 @@ import { connectLichess, LichessAuthCancelled } from '@/services/lichessAuth';
 import { Button, Input, LinkedAccountCard, SectionHeader } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { t } from '@/i18n';
+import { showAlert, showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'EditProfile'>;
 
@@ -50,7 +51,7 @@ export default function EditProfileScreen({ navigation }: Props) {
       if (platform === 'chesscom' && action === 'connect') setChessComUsername('');
     } catch (e: any) {
       if (!(e instanceof LichessAuthCancelled)) {
-        Alert.alert(
+        showError(
           PLATFORM_NAME[platform],
           e?.response?.data?.details?.[0]?.message ||
             e?.response?.data?.message ||
@@ -65,14 +66,14 @@ export default function EditProfileScreen({ navigation }: Props) {
 
   const handleUnlink = (platform: LinkedPlatform) => {
     const name = PLATFORM_NAME[platform];
-    Alert.alert(t('edit.disconnectTitle', { name }), t('edit.disconnectBody', { name }), [
+    showAlert(t('edit.disconnectTitle', { name }), t('edit.disconnectBody', { name }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('edit.disconnect'),
         style: 'destructive',
         onPress: () => runAccountAction(platform, 'unlink', ACCOUNT_API[platform].unlink),
       },
-    ]);
+    ], { icon: 'link-variant-off' });
   };
 
   const handleSave = async () => {
@@ -86,7 +87,7 @@ export default function EditProfileScreen({ navigation }: Props) {
       updateUser(updated);
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.response?.data?.message || t('edit.saveFailed'));
+      showError(t('common.error'), e?.response?.data?.message || t('edit.saveFailed'));
     } finally {
       setSaving(false);
     }

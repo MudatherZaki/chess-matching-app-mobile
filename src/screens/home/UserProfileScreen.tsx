@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList, ReviewListResponse, UserPublicProfile } from '@/types';
 import { apiClient } from '@/services/api';
@@ -18,6 +18,7 @@ import { locateMe } from '@/store/locationStore';
 import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
 import { t } from '@/i18n';
+import { showError } from '@/components/AppDialog';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'UserProfile'>;
 
@@ -36,7 +37,7 @@ export default function UserProfileScreen({ route }: Props) {
         const data = await apiClient.getUserProfile(userId);
         setProfile(data);
       } catch {
-        Alert.alert(t('common.error'), t('player.couldntLoad'));
+        showError(t('common.error'), t('player.couldntLoad'));
       } finally {
         setLoading(false);
       }
