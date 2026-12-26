@@ -1,8 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, Alert, TouchableOpacity } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import { GatheringsStackParamList, JoinRequest } from '@/types';
+import { Gathering, GatheringsStackParamList, JoinRequest } from '@/types';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
 import {
@@ -27,6 +27,10 @@ type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringsList'>;
 
 type Tab = 'nearby' | 'mine' | 'requests';
 
+// A gathering you're in that hasn't ended or been called off
+const isCurrent = (g: Gathering, now = Date.now()) =>
+  (g.status === 'open' || g.status === 'gathered') && new Date(g.endsAt).getTime() > now;
+
 export default function GatheringsListScreen({ navigation }: Props) {
   const {
     nearby,
@@ -46,6 +50,18 @@ export default function GatheringsListScreen({ navigation }: Props) {
   } = useGatheringStore();
   const { currentLocation, searchRadiusKm } = useLocationStore();
   const [tab, setTab] = useState<Tab>('nearby');
+  // Once you pick a tab yourself, the screen stops choosing for you
+  const pickedTab = useRef(false);
+  const chooseTab = useCallback((next: Tab) => {
+    pickedTab.current = true;
+    setTab(next);
+  }, []);
+
+  // You're in a gathering right now: open on Mine so it's the first thing you see
+  const inCurrentGathering = mine.some(g => isCurrent(g));
+  useEffect(() => {
+    if (inCurrentGathering && !pickedTab.current) setTab('mine');
+  }, [inCurrentGathering]);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // The store records failures in `error`; catch here only to avoid unhandled rejections
@@ -104,7 +120,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
           },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={chooseTab}
         style={styles.tabs}
       />
       {tab !== 'requests' && (
