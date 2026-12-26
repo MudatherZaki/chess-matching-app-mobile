@@ -13,6 +13,7 @@ import {
   positionToRadius,
   radiusToPosition,
 } from '@/utils/radius';
+import { t } from '@/i18n';
 
 /**
  * How far to look for players and gatherings: drag the slider (1 to
@@ -54,7 +55,7 @@ export default function RadiusPicker({
     if (!digits) {
       setError(null);
     } else if (km < MIN_RADIUS_KM || km > MAX_RADIUS_KM) {
-      setError(`Enter a distance from ${MIN_RADIUS_KM} to ${formatKm(MAX_RADIUS_KM)}`);
+      setError(t('radius.rangeError', { min: MIN_RADIUS_KM, max: formatKm(MAX_RADIUS_KM) }));
     } else {
       setError(null);
       setDraft(km);
@@ -72,8 +73,8 @@ export default function RadiusPicker({
       <View style={styles.backdrop}>
         <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card}>
-          <Text style={styles.title}>Search radius</Text>
-          <Text style={styles.sub}>How far from you to look for players and gatherings.</Text>
+          <Text style={styles.title}>{t('radius.title')}</Text>
+          <Text style={styles.sub}>{t('radius.explain')}</Text>
 
           <Text style={styles.value}>{formatKm(draft)}</Text>
           <Slider
@@ -94,8 +95,8 @@ export default function RadiusPicker({
           </View>
 
           <Input
-            label="Or type an exact distance (km)"
-            placeholder={`${MIN_RADIUS_KM} to ${MAX_RADIUS_KM}`}
+            label={t('radius.custom')}
+            placeholder={t('radius.placeholder', { min: MIN_RADIUS_KM, max: MAX_RADIUS_KM })}
             keyboardType="number-pad"
             value={typed}
             onChangeText={onType}
@@ -105,7 +106,7 @@ export default function RadiusPicker({
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
-            title={`Search within ${formatKm(draft)}`}
+            title={t('radius.use', { distance: formatKm(draft) })}
             onPress={apply}
             disabled={!!error}
             style={styles.apply}

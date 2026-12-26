@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, PanResponder, LayoutChangeEvent, ViewStyle } from 'react-native';
+import { View, StyleSheet, PanResponder, LayoutChangeEvent, ViewStyle, I18nManager } from 'react-native';
 import { colors, radius } from '@/theme';
 
 const THUMB = 28;
@@ -39,12 +39,15 @@ export default function Slider({
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: evt => {
         // Jump to where the finger landed, then follow it
-        const p = clamp((evt.nativeEvent.locationX - THUMB / 2) / usable());
+        const fromLeft = (evt.nativeEvent.locationX - THUMB / 2) / usable();
+        // In right-to-left layouts the slider fills from the right
+        const p = clamp(I18nManager.isRTL ? 1 - fromLeft : fromLeft);
         startRef.current = p;
         onChangeRef.current(p);
       },
       onPanResponderMove: (_evt, gesture) => {
-        onChangeRef.current(clamp(startRef.current + gesture.dx / usable()));
+        const dx = I18nManager.isRTL ? -gesture.dx : gesture.dx;
+        onChangeRef.current(clamp(startRef.current + dx / usable()));
       },
       onPanResponderRelease: () => onReleaseRef.current?.(),
       onPanResponderTerminate: () => onReleaseRef.current?.(),

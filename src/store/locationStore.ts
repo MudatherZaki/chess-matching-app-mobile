@@ -10,6 +10,7 @@ import {
   SetAvailabilityResponse,
   User,
 } from '@/types';
+import { t } from '@/i18n';
 
 // Quick picks for the search radius, shared by the Radar and Profile screens'
 // radius picker. Players can also drag a slider or type any distance up to
@@ -73,7 +74,7 @@ export const useLocationStore = create<
       const { user, updateUser } = useAuthStore.getState();
       if (user) updateUser({ ...user, isAvailable: true, availabilityExpiresAt });
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Failed to set availability';
+      const message = error.response?.data?.message || t('errors.setAvailability');
       set({ error: message, isLoading: false });
       throw error;
     }
@@ -96,7 +97,7 @@ export const useLocationStore = create<
       const { user, updateUser } = useAuthStore.getState();
       if (user) updateUser({ ...user, isAvailable: false });
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Failed to set unavailable';
+      const message = error.response?.data?.message || t('errors.setUnavailable');
       set({ error: message, isLoading: false });
       throw error;
     }
@@ -109,7 +110,7 @@ export const useLocationStore = create<
       set({ isLoading: false });
       return { ...response, users: response.users || [] };
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Failed to fetch nearby users';
+      const message = error.response?.data?.message || t('errors.loadNearby');
       set({ error: message, isLoading: false });
       throw error;
     }

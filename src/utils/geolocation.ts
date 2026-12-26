@@ -1,5 +1,6 @@
 import Geolocation from '@react-native-community/geolocation';
 import { Location } from '@/types';
+import { t } from '@/i18n';
 
 // Android defaults to the raw LocationManager, where high accuracy means GPS
 // only — indoors that rarely gets a fix before the timeout. The fused provider
@@ -147,9 +148,9 @@ export const calculateDistance = (
 // Format distance for display
 export const formatDistance = (km: number): string => {
   if (km < 1) {
-    return `${Math.round(km * 1000)}m`;
+    return t('distance.m', { value: Math.round(km * 1000) });
   }
-  return `${km.toFixed(1)}km`;
+  return t('distance.km', { value: km.toFixed(1) });
 };
 
 // Check if location is within radius

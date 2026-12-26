@@ -20,6 +20,7 @@ import {
   QuickMatchesResponse,
 } from '@/types';
 import { USE_MOCK_DATA, isMockId, mockApi } from '@/mocks';
+import { useI18nStore, t } from '@/i18n';
 
 // Staging on Render's free plan. To use a backend on your machine, point this at
 // http://localhost:5001 (iOS Simulator) or http://10.0.2.2:5001 (Android emulator).
@@ -45,8 +46,8 @@ export const errorMessage = (error: any, fallback: string): string => {
   if (data?.message) return data.message;
   if (!error?.response) {
     return error?.code === 'ECONNABORTED'
-      ? 'The server took too long to answer. Please try again.'
-      : "Couldn't reach the server. Check your connection and try again.";
+      ? t('errors.timeout')
+      : t('errors.offline');
   }
   return fallback;
 };
@@ -74,6 +75,8 @@ class ApiClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+        // Lets the server answer in the player's language where it can
+        config.headers['Accept-Language'] = useI18nStore.getState().language;
         return config;
       },
       error => Promise.reject(error),

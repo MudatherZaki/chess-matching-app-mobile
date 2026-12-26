@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 // The search radius slider runs on a log scale, so the short distances most
 // people want get most of the track while 1,000 km is still one drag away.
 
@@ -25,5 +26,5 @@ export function positionToRadius(position: number): number {
 
 /** "850 km", "1,000 km" */
 export function formatKm(km: number): string {
-  return `${String(km).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} km`;
+  return t('common.km', { km: String(km).replace(/\B(?=(\d{3})+(?!\d))/g, ',') });
 }

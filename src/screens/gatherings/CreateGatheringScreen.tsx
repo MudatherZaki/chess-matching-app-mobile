@@ -9,14 +9,15 @@ import { BoardStepper, Button, Card, Chip, Input, SafetyNote, SectionHeader } fr
 import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'CreateGathering'>;
 
 const START_OPTIONS = [
-  { label: 'Now', minutes: 0 },
-  { label: 'In 30 min', minutes: 30 },
-  { label: 'In 1 hour', minutes: 60 },
-  { label: 'In 2 hours', minutes: 120 },
+  { labelKey: 'create.startNow', minutes: 0 },
+  { labelKey: 'create.startIn30', minutes: 30 },
+  { labelKey: 'create.startIn1h', minutes: 60 },
+  { labelKey: 'create.startIn2h', minutes: 120 },
 ];
 
 const DURATION_OPTIONS = [1, 2, 3, 4];
@@ -57,7 +58,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
 
   const handleCreate = async () => {
     if (!venueName.trim()) {
-      Alert.alert('Where are you meeting?', 'Give the venue a name, like "Fountain Plaza tables".');
+      Alert.alert(t('create.whereTitle'), t('create.whereBody'));
       return;
     }
     setSaving(true);
@@ -73,7 +74,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
       });
       navigation.replace('GatheringDetail', { gatheringId: gathering.id });
     } catch (e: any) {
-      Alert.alert("Couldn't create it", e?.response?.data?.message || 'Please try again.');
+      Alert.alert(t('create.couldntCreate'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setSaving(false);
     }
@@ -82,18 +83,18 @@ export default function CreateGatheringScreen({ navigation }: Props) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Input
-        label="Venue"
+        label={t('create.venue')}
         icon="place"
-        placeholder="Fountain Plaza tables"
+        placeholder={t('create.venuePlaceholder')}
         value={venueName}
         onChangeText={setVenueName}
         maxLength={120}
       />
 
       <SafetyNote />
-      <SectionHeader title="Spot on the map" icon="map-marker-outline" />
+      <SectionHeader title={t('create.spotOnMap')} icon="map-marker-outline" />
       <Text style={styles.hint}>
-        Tap or drag the pin. People nearby only see a rough area until they're in.
+        {t('create.pinHint')}
       </Text>
       <View style={styles.mapWrap}>
         <MapView
@@ -111,22 +112,24 @@ export default function CreateGatheringScreen({ navigation }: Props) {
         </MapView>
       </View>
 
-      <SectionHeader title="Starts" icon="clock-outline" />
+      <SectionHeader title={t('create.starts')} icon="clock-outline" />
       <View style={styles.chips}>
         {START_OPTIONS.map(o => (
-          <Chip key={o.label} label={o.label} active={startIn === o.minutes} onPress={() => setStartIn(o.minutes)} />
+          <Chip key={o.labelKey} label={t(o.labelKey)} active={startIn === o.minutes} onPress={() => setStartIn(o.minutes)} />
         ))}
       </View>
 
-      <SectionHeader title="For how long" icon="timer-sand" />
+      <SectionHeader title={t('create.howLong')} icon="timer-sand" />
       <View style={styles.chips}>
         {DURATION_OPTIONS.map(h => (
-          <Chip key={h} label={`${h}h`} active={hours === h} onPress={() => setHours(h)} />
+          <Chip key={h} label={t('common.hoursShort', { h })} active={hours === h} onPress={() => setHours(h)} />
         ))}
       </View>
       <Text style={styles.hint}>
-        {timeUtils.formatTime(startsAt)} – {timeUtils.formatTime(endsAt)}. Anyone can ask to join
-        until it ends.
+        {t('create.windowHint', {
+          start: timeUtils.formatTime(startsAt),
+          end: timeUtils.formatTime(endsAt),
+        })}
       </Text>
 
       <Card style={styles.boards}>
@@ -134,8 +137,8 @@ export default function CreateGatheringScreen({ navigation }: Props) {
       </Card>
 
       <Input
-        label="Note (optional)"
-        placeholder="Bringing a clock. Beginners welcome."
+        label={t('create.noteLabel')}
+        placeholder={t('create.notePlaceholder')}
         value={note}
         onChangeText={setNote}
         multiline
@@ -145,12 +148,11 @@ export default function CreateGatheringScreen({ navigation }: Props) {
 
       <Card style={styles.summary}>
         <Text style={styles.summaryText}>
-          You'll be the host. Anyone who's in can let new people join, and you can end the
-          gathering whenever you're done.
+          {t('create.summary')}
         </Text>
       </Card>
 
-      <Button title="Host gathering" icon="account-group" loading={saving} onPress={handleCreate} />
+      <Button title={t('create.submit')} icon="account-group" loading={saving} onPress={handleCreate} />
     </ScrollView>
   );
 }

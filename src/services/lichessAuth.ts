@@ -1,6 +1,7 @@
 import { AppState, Linking } from 'react-native';
 import { AuthResponse, LichessAuthorizeResponse, LinkedAccount } from '@/types';
 import { apiClient } from './api';
+import { t } from '@/i18n';
 
 // Must match Lichess:RedirectUri on the backend and the AndroidManifest intent-filter
 export const LICHESS_REDIRECT_URI = 'com.chessmatchingapp://oauth/lichess';
@@ -40,7 +41,7 @@ async function authorizeWithLichess({ authorizeUrl, state }: LichessAuthorizeRes
     throw new LichessAuthCancelled(params.error_description || params.error);
   }
   if (!params.code || params.state !== state) {
-    throw new Error('Lichess sign-in failed. Please try again.');
+    throw new Error(t('auth.lichessFailedRetry'));
   }
   return { code: params.code, state };
 }
@@ -67,7 +68,7 @@ function openAndWaitForRedirect(authorizeUrl: string): Promise<string> {
         graceTimer = setTimeout(
           () =>
             finish(() =>
-              reject(new Error("Lichess sign-in didn't finish. Please try connecting again.")),
+              reject(new Error(t('auth.lichessUnfinished'))),
             ),
           RETURN_GRACE_MS,
         );

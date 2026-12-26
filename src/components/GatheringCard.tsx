@@ -9,19 +9,20 @@ import { Gathering, GatheringStatus } from '@/types';
 import { formatDistance } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
 import { boardsLabel, playersLabel } from './BoardStepper';
+import { t } from '@/i18n';
 
 export const STATUS_LABELS: Record<GatheringStatus, { label: string; color: string }> = {
-  open: { label: 'Open', color: colors.primary },
-  gathered: { label: 'Gathered', color: colors.secondary },
-  ended: { label: 'Ended', color: colors.textTertiary },
-  cancelled: { label: 'Cancelled', color: colors.danger },
+  open: { get label() { return t('gathering.status.open'); }, color: colors.primary },
+  gathered: { get label() { return t('gathering.status.gathered'); }, color: colors.secondary },
+  ended: { get label() { return t('gathering.status.ended'); }, color: colors.textTertiary },
+  cancelled: { get label() { return t('gathering.status.cancelled'); }, color: colors.danger },
 };
 
 // "Today 18:00 – 20:00" style window
 export function formatWindow(startsAt: string, endsAt: string) {
   const start = new Date(startsAt);
   const today = new Date().toDateString() === start.toDateString();
-  const day = today ? 'Today' : timeUtils.formatDate(start);
+  const day = today ? t('common.today') : timeUtils.formatDate(start);
   return `${day} ${timeUtils.formatTime(start)} – ${timeUtils.formatTime(endsAt)}`;
 }
 
@@ -50,7 +51,7 @@ export default function GatheringCard({
           />
           <View style={styles.info}>
             <Text style={styles.title} numberOfLines={1}>
-              {gathering.venueName ?? `Hosted by ${gathering.host.fullName || gathering.host.username}`}
+              {gathering.venueName ?? t('gathering.hostedBy', { name: gathering.host.fullName || gathering.host.username })}
             </Text>
             <Text style={styles.sub}>{formatWindow(gathering.startsAt, gathering.endsAt)}</Text>
           </View>
@@ -87,17 +88,17 @@ export default function GatheringCard({
           <Text style={styles.meta}>
             {gathering.isMember
               ? gathering.isHost
-                ? "You're hosting"
-                : "You're in"
+                ? t('gathering.youreHosting')
+                : t('gathering.youreIn')
               : gathering.distanceKm !== undefined
-                ? `About ${formatDistance(gathering.distanceKm)} away`
-                : 'Venue shared once you join'}
+                ? t('gathering.aboutAway', { distance: formatDistance(gathering.distanceKm) })
+                : t('gathering.venueAfterJoin')}
           </Text>
           {gathering.shortOnBoards && (gathering.status === 'open' || gathering.status === 'gathered') ? (
-            <Tag label="Could use a board" icon="checkerboard" color={colors.warning} style={styles.requested} />
+            <Tag label={t('gathering.couldUseBoard')} icon="checkerboard" color={colors.warning} style={styles.requested} />
           ) : null}
           {gathering.myPendingRequestId ? (
-            <Tag label="Requested" color={colors.warning} style={styles.requested} />
+            <Tag label={t('gathering.requested')} color={colors.warning} style={styles.requested} />
           ) : null}
         </View>
       </Card>

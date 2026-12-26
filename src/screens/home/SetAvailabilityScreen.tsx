@@ -18,6 +18,7 @@ import {
   formatLength,
 } from '@/utils/beaconLength';
 import Slider from '@/components/Slider';
+import { t } from '@/i18n';
 
 const CUSTOM = 'custom';
 const CUSTOM_SPAN = MAX_BEACON_MINUTES - MIN_BEACON_MINUTES;
@@ -54,7 +55,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
     try {
       await setUnavailable();
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Failed to update availability');
+      Alert.alert(t('common.error'), e?.message || t('errors.updateAvailability'));
     }
   };
 
@@ -63,14 +64,14 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
     try {
       const granted = await requestLocationPermission();
       if (!granted) {
-        Alert.alert('Location needed', 'Enable location access to drop your beacon.');
+        Alert.alert(t('beacon.locationNeeded'), t('beacon.enableLocation'));
         return;
       }
       const location = await getCurrentLocation();
       await setAvailability(location, minutesFor(new Date()));
-      Alert.alert('Beacon live!', "Nearby players can now see that you're up for a game.");
+      Alert.alert(t('beacon.liveTitle'), t('beacon.liveBody'));
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Could not get your location');
+      Alert.alert(t('common.error'), e?.message || t('errors.noLocation'));
     } finally {
       setLocating(false);
     }
@@ -81,12 +82,12 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle="Radar" onBack={() => navigation.goBack()} />
+      <AppHeader subtitle={t('radar.radar')} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Tag label="Park radar broadcast" icon="access-point" color={colors.primary} />
-        <Text style={styles.title}>Drop Your Chess Beacon</Text>
+        <Tag label={t('beacon.tag')} icon="access-point" color={colors.primary} />
+        <Text style={styles.title}>{t('beacon.title')}</Text>
         <Text style={styles.subtitle}>
-          Signal nearby players that you'd like to meet up for a game.
+          {t('beacon.subtitle')}
         </Text>
 
         <Card style={styles.statusCard} accent={isAvailable ? colors.primary : undefined}>
@@ -104,28 +105,29 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
             </View>
             <View style={styles.flexFill}>
               <Text style={styles.statusTitle}>
-                Status: {isAvailable ? 'Live Beacon Active' : 'Beacon Offline'}
+                {isAvailable ? t('beacon.statusLive') : t('beacon.statusOffline')}
               </Text>
               <Text style={[styles.statusSub, { color: statusColor }]}>
-                {isAvailable ? 'Visible to nearby players' : 'Nobody can see you yet'}
+                {isAvailable ? t('beacon.visible') : t('beacon.invisible')}
               </Text>
             </View>
-            <Tag label={isAvailable ? 'Online' : 'Offline'} dot color={statusColor} />
+            <Tag label={isAvailable ? t('beacon.online') : t('header.offline')} dot color={statusColor} />
           </View>
 
           <View style={styles.locationRow}>
             <Icon name="map-marker-outline" size={20} color={colors.primary} />
             <View style={styles.flexFill}>
-              <Text style={styles.locationLabel}>Broadcasting at</Text>
+              <Text style={styles.locationLabel}>{t('beacon.broadcastingAt')}</Text>
               <Text style={styles.locationValue} numberOfLines={1}>
-                {currentLocation?.address || (currentLocation ? 'Your current spot' : 'Location not set')}
+                {currentLocation?.address ||
+                  (currentLocation ? t('beacon.currentSpot') : t('beacon.locationNotSet'))}
               </Text>
             </View>
             <TouchableOpacity
               onPress={dropBeacon}
               disabled={busy || !isAvailable}
               style={[styles.changeButton, !isAvailable && styles.hidden]}>
-              <Text style={styles.changeText}>Refresh</Text>
+              <Text style={styles.changeText}>{t('common.refresh')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -137,20 +139,22 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
             />
             <Text style={styles.gpsText}>
               {currentLocation
-                ? `GPS Locked · ${currentLocation.latitude.toFixed(4)}°, ${currentLocation.longitude.toFixed(4)}°`
-                : 'GPS will lock when you go live'}
+                ? t('beacon.gpsLocked', {
+                    coords: `${currentLocation.latitude.toFixed(4)}°, ${currentLocation.longitude.toFixed(4)}°`,
+                  })
+                : t('beacon.gpsPending')}
             </Text>
           </View>
         </Card>
 
         <SectionHeader
-          title="Stay visible for"
+          title={t('beacon.stayVisible')}
           mono
-          right={<Text style={styles.hint}>Auto-expires</Text>}
+          right={<Text style={styles.hint}>{t('beacon.autoExpires')}</Text>}
         />
         <View style={styles.grid}>
           {[...presets.map(p => ({ key: p.key, label: p.label, icon: p.icon, hint: p.hint(now) })),
-            { key: CUSTOM, label: 'Custom', icon: 'tune-variant', hint: formatLength(customMinutes) },
+            { key: CUSTOM, label: t('beacon.duration.custom'), icon: 'tune-variant', hint: formatLength(customMinutes) },
           ].map(opt => {
             const selected = choice === opt.key;
             return (
@@ -207,18 +211,18 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
             />
             <View style={styles.customEnds}>
               <Text style={styles.customEnd}>{formatLength(MIN_BEACON_MINUTES)}</Text>
-              <Text style={styles.customEnd}>24 hours</Text>
+              <Text style={styles.customEnd}>{formatLength(MAX_BEACON_MINUTES)}</Text>
             </View>
           </Card>
         )}
 
         <Text style={styles.endsAt}>
-          Your beacon turns off at {formatClock(endTime(now, minutes), now)}
+          {t('beacon.turnsOffAt', { time: formatClock(endTime(now, minutes), now) })}
         </Text>
 
         <SafetyNote style={styles.safety} />
         <Button
-          title={isAvailable ? 'Update Beacon' : 'Drop Beacon'}
+          title={isAvailable ? t('beacon.update') : t('beacon.drop')}
           icon="broadcast"
           size="lg"
           onPress={dropBeacon}
@@ -227,7 +231,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
         />
         {isAvailable && (
           <Button
-            title="Go Offline"
+            title={t('beacon.goOffline')}
             icon="power"
             variant="dark"
             onPress={goOffline}
