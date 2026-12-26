@@ -1,5 +1,6 @@
 import Geolocation from '@react-native-community/geolocation';
 import { Location } from '@/types';
+import { t } from '@/i18n';
 
 // Android defaults to the raw LocationManager, where high accuracy means GPS
 // only — indoors that rarely gets a fix before the timeout. The fused provider
@@ -10,24 +11,45 @@ Geolocation.setRNConfiguration({
   locationProvider: 'playServices',
 });
 
+// Once granted, location stays granted for the app's lifetime (iOS restarts
+// the app if it's revoked in Settings), so don't ask again
+let permissionGranted = false;
+// One request at a time: screens that ask together share the answer
+let pendingRequest: Promise<boolean> | null = null;
+
+// How long to wait for iOS to answer. The library only calls back when iOS
+// reports a status change, so a second request after permission was already
+// given can wait forever.
+const PERMISSION_TIMEOUT_MS = 4000;
+
 // Request permissions (iOS specific)
 export const requestLocationPermission = async (): Promise<boolean> => {
+  if (permissionGranted) return true;
+  if (pendingRequest) return pendingRequest;
   try {
-    return new Promise(resolve => {
+    pendingRequest = new Promise<boolean>(resolve => {
+      // No answer in time: carry on and let the location request itself
+      // succeed or report that access is denied
+      const timer = setTimeout(() => resolve(true), PERMISSION_TIMEOUT_MS);
       Geolocation.requestAuthorization(
         () => {
-          // Permission granted
+          clearTimeout(timer);
           resolve(true);
         },
         () => {
-          // Permission denied
+          clearTimeout(timer);
           resolve(false);
         }
       );
     });
+    const granted = await pendingRequest;
+    permissionGranted = granted;
+    return granted;
   } catch (error) {
     console.error('Error requesting location permission:', error);
     return false;
+  } finally {
+    pendingRequest = null;
   }
 };
 
@@ -126,9 +148,9 @@ export const calculateDistance = (
 // Format distance for display
 export const formatDistance = (km: number): string => {
   if (km < 1) {
-    return `${Math.round(km * 1000)}m`;
+    return t('distance.m', { value: Math.round(km * 1000) });
   }
-  return `${km.toFixed(1)}km`;
+  return t('distance.km', { value: km.toFixed(1) });
 };
 
 // Check if location is within radius

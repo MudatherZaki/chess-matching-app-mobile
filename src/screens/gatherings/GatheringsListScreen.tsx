@@ -16,10 +16,12 @@ import {
   RatingBadge,
   SectionHeader,
   SegmentedControl,
+  SafetyNote,
 } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringsList'>;
 
@@ -80,7 +82,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
       if (done) Alert.alert(...done);
       fetchMine().catch(() => {});
     } catch (e: any) {
-      Alert.alert('Something went wrong', e?.response?.data?.message || 'Please try again.');
+      Alert.alert(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setBusyId(null);
     }
@@ -92,11 +94,11 @@ export default function GatheringsListScreen({ navigation }: Props) {
     <>
       <SegmentedControl
         options={[
-          { value: 'nearby' as Tab, label: 'Nearby', icon: 'radar' },
-          { value: 'mine' as Tab, label: 'Mine', icon: 'account-group-outline' },
+          { value: 'nearby' as Tab, label: t('gatherings.tabNearby'), icon: 'radar' },
+          { value: 'mine' as Tab, label: t('gatherings.tabMine'), icon: 'account-group-outline' },
           {
             value: 'requests' as Tab,
-            label: 'Requests',
+            label: t('gatherings.tabRequests'),
             icon: 'hand-wave-outline',
             count: requestsToApprove.length || undefined,
           },
@@ -107,7 +109,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
       />
       {tab !== 'requests' && (
         <Button
-          title="Host a gathering"
+          title={t('gatherings.host')}
           icon="plus"
           onPress={() => navigation.navigate('CreateGathering')}
           style={styles.host}
@@ -115,8 +117,8 @@ export default function GatheringsListScreen({ navigation }: Props) {
       )}
       {tab === 'nearby' && (
         <View style={styles.filters}>
-          <Chip label="All" active={!onlyWithBoards} onPress={() => setOnlyWithBoards(false)} />
-          <Chip label="Has boards" active={onlyWithBoards} onPress={() => setOnlyWithBoards(true)} />
+          <Chip label={t('gatherings.filterAll')} active={!onlyWithBoards} onPress={() => setOnlyWithBoards(false)} />
+          <Chip label={t('gatherings.filterHasBoards')} active={onlyWithBoards} onPress={() => setOnlyWithBoards(true)} />
         </View>
       )}
     </>
@@ -125,7 +127,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
   if (tab === 'requests') {
     return (
       <View style={styles.flex}>
-        <AppHeader subtitle="Gatherings" />
+        <AppHeader subtitle={t('gatherings.title')} />
         <FlatList
           contentContainerStyle={styles.container}
           data={requestsToApprove}
@@ -134,9 +136,9 @@ export default function GatheringsListScreen({ navigation }: Props) {
           ListHeaderComponent={
             <>
               {header}
-              <SectionHeader title="Asking to join you" icon="hand-wave-outline" />
+              <SectionHeader title={t('gatherings.askingToJoin')} icon="hand-wave-outline" />
               <Text style={styles.hint}>
-                One yes from anyone in the gathering lets them in. Requests lapse after 15 minutes.
+                {t('gatherings.requestsHint')}
               </Text>
             </>
           }
@@ -146,29 +148,29 @@ export default function GatheringsListScreen({ navigation }: Props) {
               busy={busyId === item.id}
               onOpen={() => open(item.gatheringId)}
               onApprove={() => act(item.id, () => approveRequest(item.id), [
-                  `${item.requester.fullName || item.requester.username} is in!`,
-                  'They can see the venue now.',
+                  t('gatherings.isIn', { name: item.requester.fullName || item.requester.username }),
+                  t('gatherings.isInBody'),
                 ])}
               onReject={() => act(item.id, () => rejectRequest(item.id))}
             />
           )}
-          ListEmptyComponent={<Text style={styles.empty}>Nobody is waiting on you right now.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{t('gatherings.nobodyWaiting')}</Text>}
           ListFooterComponent={
             pendingMine.length > 0 ? (
               <View style={styles.section}>
-                <SectionHeader title="Your requests" icon="send-outline" />
+                <SectionHeader title={t('gatherings.yourRequests')} icon="send-outline" />
                 {pendingMine.map(r => (
                   <Card key={r.id} style={styles.requestCard}>
                     <TouchableOpacity onPress={() => open(r.gatheringId)}>
                       <Text style={styles.requestTitle}>
-                        Waiting to join a gathering
+                        {t('gatherings.waitingToJoin')}
                       </Text>
                       <Text style={styles.hint}>
-                        Lapses in {timeUtils.getTimeUntilExpiry(r.expiresAt)}
+                        {t('gatherings.lapsesIn', { time: timeUtils.getTimeUntilExpiry(r.expiresAt) })}
                       </Text>
                     </TouchableOpacity>
                     <Button
-                      title="Withdraw"
+                      title={t('gatherings.withdraw')}
                       variant="outline"
                       loading={busyId === r.id}
                       onPress={() => act(r.id, () => withdrawRequest(r.id))}
@@ -188,7 +190,7 @@ export default function GatheringsListScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle="Gatherings" />
+      <AppHeader subtitle={t('gatherings.title')} />
       <FlatList
         contentContainerStyle={styles.container}
         data={data}
@@ -198,24 +200,24 @@ export default function GatheringsListScreen({ navigation }: Props) {
         renderItem={({ item }) => <GatheringCard gathering={item} onPress={() => open(item.id)} />}
         ListEmptyComponent={
           error ? (
-            <EmptyState icon="wifi-off" title="Couldn't load gatherings" subtitle={error} />
+            <EmptyState icon="wifi-off" title={t('errors.loadGatherings')} subtitle={error} />
           ) : tab === 'nearby' && onlyWithBoards ? (
             <EmptyState
               icon="grid-off"
-              title="No gatherings with a board nearby"
-              subtitle="Host one and bring a board, or show all gatherings."
+              title={t('gatherings.emptyBoardsTitle')}
+              subtitle={t('gatherings.emptyBoardsSub')}
             />
           ) : tab === 'nearby' ? (
             <EmptyState
               icon="groups"
-              title="No gatherings nearby yet"
-              subtitle="Host one and people around you can ask to join."
+              title={t('gatherings.emptyNearbyTitle')}
+              subtitle={t('gatherings.emptyNearbySub')}
             />
           ) : (
             <EmptyState
               icon="event-busy"
-              title="You're not in any gatherings"
-              subtitle="Join one nearby or host your own."
+              title={t('gatherings.emptyMineTitle')}
+              subtitle={t('gatherings.emptyMineSub')}
             />
           )
         }
@@ -252,21 +254,24 @@ function RequestCard({
             {request.requester.fullName || request.requester.username}
           </Text>
           <Text style={styles.hint}>
-            @{request.requester.username} · lapses in {timeUtils.getTimeUntilExpiry(request.expiresAt)}
+            @{request.requester.username} ·{' '}
+            {t('gatherings.lapsesInLower', { time: timeUtils.getTimeUntilExpiry(request.expiresAt) })}
           </Text>
         </View>
         {rating ? <RatingBadge label={rating.label} rating={rating.rating} /> : null}
       </TouchableOpacity>
       {request.message ? <Text style={styles.message}>"{request.message}"</Text> : null}
+      <SafetyNote style={styles.safety} />
       <View style={styles.actions}>
-        <Button title="Not this time" variant="dark" onPress={onReject} disabled={busy} style={styles.grow} />
-        <Button title="Let them in" icon="check" onPress={onApprove} loading={busy} style={[styles.grow, styles.approve]} />
+        <Button title={t('gatherings.notThisTime')} variant="dark" onPress={onReject} disabled={busy} style={styles.grow} />
+        <Button title={t('gatherings.letIn')} icon="check" onPress={onApprove} loading={busy} style={[styles.grow, styles.approve]} />
       </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  safety: { marginTop: spacing.sm, marginBottom: 0 },
   flex: { flex: 1, backgroundColor: colors.background },
   grow: { flex: 1 },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },

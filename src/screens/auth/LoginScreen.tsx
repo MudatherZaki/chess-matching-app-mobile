@@ -16,6 +16,7 @@ import { Button, Input, BrandMark } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { validationUtils } from '@/utils';
 import { USE_MOCK_DATA } from '@/mocks';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -42,8 +43,8 @@ export default function LoginScreen({ navigation }: Props) {
 
   const handleLogin = async () => {
     const errors: typeof fieldErrors = {};
-    if (!validationUtils.isValidEmail(email)) errors.email = 'Enter a valid email';
-    if (!password) errors.password = 'Password is required';
+    if (!validationUtils.isValidEmail(email)) errors.email = t('auth.invalidEmail');
+    if (!password) errors.password = t('auth.passwordRequired');
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -63,18 +64,18 @@ export default function LoginScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <BrandMark />
-          <Text style={styles.title}>Welcome back</Text>
-          <Text style={styles.subtitle}>Sign in to find your next opponent</Text>
+          <Text style={styles.title}>{t('auth.welcomeBack')}</Text>
+          <Text style={styles.subtitle}>{t('auth.signInSubtitle')}</Text>
         </View>
 
         <View style={styles.form}>
           <Input
-            label="Email"
+            label={t('auth.email')}
             icon="mail-outline"
             placeholder="you@example.com"
             value={email}
-            onChangeText={t => {
-              setEmail(t);
+            onChangeText={text => {
+              setEmail(text);
               setFieldErrors(prev => ({ ...prev, email: undefined }));
             }}
             error={fieldErrors.email}
@@ -82,12 +83,12 @@ export default function LoginScreen({ navigation }: Props) {
             autoComplete="email"
           />
           <Input
-            label="Password"
+            label={t('auth.password')}
             icon="lock-outline"
             placeholder="••••••••"
             value={password}
-            onChangeText={t => {
-              setPassword(t);
+            onChangeText={text => {
+              setPassword(text);
               setFieldErrors(prev => ({ ...prev, password: undefined }));
             }}
             error={fieldErrors.password}
@@ -99,15 +100,15 @@ export default function LoginScreen({ navigation }: Props) {
           {error && <Text style={styles.formError}>{error}</Text>}
 
           <Button
-            title="Sign In"
+            title={t('auth.signIn')}
             onPress={handleLogin}
             loading={isLoading && !viaLichess}
             disabled={isLoading}
           />
 
-          <Text style={styles.or}>or</Text>
+          <Text style={styles.or}>{t('common.or')}</Text>
           <Button
-            title="Continue with Lichess"
+            title={t('auth.continueWithLichess')}
             variant="outline"
             icon="chess-knight"
             onPress={handleLichess}
@@ -117,7 +118,7 @@ export default function LoginScreen({ navigation }: Props) {
 
           {USE_MOCK_DATA && (
             <Button
-              title="Try with demo data"
+              title={t('auth.tryDemo')}
               variant="ghost"
               onPress={signInWithDemo}
               style={styles.demo}
@@ -126,7 +127,7 @@ export default function LoginScreen({ navigation }: Props) {
 
           <TouchableOpacity style={styles.footer} onPress={() => navigation.navigate('Register')}>
             <Text style={styles.footerText}>
-              Don't have an account? <Text style={styles.footerLink}>Sign up</Text>
+              {t('auth.noAccount')} <Text style={styles.footerLink}>{t('auth.signUp')}</Text>
             </Text>
           </TouchableOpacity>
         </View>

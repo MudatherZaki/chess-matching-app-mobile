@@ -1,4 +1,4 @@
-name: Native debug builds
+name: Native builds
 
 on:
   push:
@@ -27,6 +27,16 @@ jobs:
         with:
           name: blitzmate-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      # A standalone APK to sideload on a phone for testing: the JS is bundled
+      # in, so it needs no Metro server. Signed with the debug keystore (the
+      # Google Maps key is restricted to it), so it's for testers, not the store.
+      - name: Build installable test APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blitzmate-test-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
 
   ios:
     runs-on: macos-15

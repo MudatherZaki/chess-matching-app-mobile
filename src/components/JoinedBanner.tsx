@@ -5,6 +5,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { MemberJoinedPayload } from '@/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { Avatar } from './Avatar';
+import { t } from '@/i18n';
 
 const VISIBLE_MS = 6000;
 
@@ -51,10 +52,10 @@ export default function JoinedBanner({
         <Avatar photoUrl={member.photoUrl} username={member.username} size={40} shape="circle" />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={1}>
-            {name} joined
+            {t('joinedBanner.joined', { name })}
           </Text>
           <Text style={styles.sub} numberOfLines={1}>
-            {joined.venueName} · {joined.memberCount} going
+            {joined.venueName} · {t('joinedBanner.going', { count: joined.memberCount })}
           </Text>
         </View>
         <TouchableOpacity onPress={onDismiss} hitSlop={12}>
@@ -66,7 +67,7 @@ export default function JoinedBanner({
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 10 },
+  wrap: { position: 'absolute', start: spacing.md, end: spacing.md, zIndex: 10 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -15,8 +15,12 @@ import {
   ReviewListResponse,
   LichessAuthorizeResponse,
   LinkedAccount,
+  NearbyUsersResponse,
+  QuickMatch,
+  QuickMatchesResponse,
 } from '@/types';
 import { USE_MOCK_DATA, isMockId, mockApi } from '@/mocks';
+import { useI18nStore, t } from '@/i18n';
 
 // Staging on Render's free plan. To use a backend on your machine, point this at
 // http://localhost:5001 (iOS Simulator) or http://10.0.2.2:5001 (Android emulator).
@@ -42,8 +46,8 @@ export const errorMessage = (error: any, fallback: string): string => {
   if (data?.message) return data.message;
   if (!error?.response) {
     return error?.code === 'ECONNABORTED'
-      ? 'The server took too long to answer. Please try again.'
-      : "Couldn't reach the server. Check your connection and try again.";
+      ? t('errors.timeout')
+      : t('errors.offline');
   }
   return fallback;
 };
@@ -71,6 +75,8 @@ class ApiClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+        // Lets the server answer in the player's language where it can
+        config.headers['Accept-Language'] = useI18nStore.getState().language;
         return config;
       },
       error => Promise.reject(error),
@@ -254,15 +260,57 @@ class ApiClient {
     return response.data;
   }
 
-  async getNearbyUsers(radiusKm: number, limit: number = 20) {
+  // Players with a live beacon near a point: your position when given, else your beacon
+  async getNearbyUsers(
+    radiusKm: number,
+    position?: { latitude: number; longitude: number } | null,
+    limit: number = 50,
+  ): Promise<NearbyUsersResponse> {
     const request = this.instance.get('/api/v1/availability/nearby', {
       params: {
         radiusKm,
         limit,
+        latitude: position?.latitude,
+        longitude: position?.longitude,
       },
     });
     if (!USE_MOCK_DATA) return (await request).data;
     return withMocks(request, 'users', mockApi.nearbyUsers(radiusKm), limit);
+  }
+
+  // ===== QUICK MATCH ENDPOINTS =====
+
+  async sendQuickMatch(
+    recipientId: string,
+    boardCount: number,
+    position: { latitude: number; longitude: number },
+  ): Promise<QuickMatch> {
+    const response = await this.instance.post('/api/v1/quick-matches', {
+      recipientId,
+      boardCount,
+      latitude: position.latitude,
+      longitude: position.longitude,
+    });
+    return response.data;
+  }
+
+  async getMyQuickMatches(): Promise<QuickMatchesResponse> {
+    const response = await this.instance.get('/api/v1/quick-matches/mine');
+    return response.data;
+  }
+
+  async acceptQuickMatch(id: string, boardCount: number): Promise<QuickMatch> {
+    const response = await this.instance.post(`/api/v1/quick-matches/${id}/accept`, { boardCount });
+    return response.data;
+  }
+
+  async declineQuickMatch(id: string): Promise<QuickMatch> {
+    const response = await this.instance.post(`/api/v1/quick-matches/${id}/decline`, {});
+    return response.data;
+  }
+
+  async cancelQuickMatch(id: string): Promise<void> {
+    await this.instance.post(`/api/v1/quick-matches/${id}/cancel`, {});
   }
 
   // ===== GATHERING ENDPOINTS =====

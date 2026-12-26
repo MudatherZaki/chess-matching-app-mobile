@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTourStore, TOUR_SEEN_KEY } from '../tourStore';
-import { TOUR_STEPS, tourText } from '@/tour/tourSteps';
+import { TOUR_STEPS, tourBodyKey, tourTitleKey } from '@/tour/tourSteps';
+import { translate } from '@/i18n';
 
 const reset = () => useTourStore.setState({ visible: false, step: 0 });
 
@@ -50,15 +51,27 @@ describe('tourStore', () => {
   });
 });
 
-describe('tourText', () => {
-  it('fills placeholders', () => {
-    expect(tourText('step.counter', { current: 2, total: 8 })).toBe('2 of 8');
+describe('tour text', () => {
+  it('fills the counter in both languages', () => {
+    expect(translate('en', 'tour.counter', { current: 2, total: 8 })).toBe('2 of 8');
+    expect(translate('ar', 'tour.counter', { current: 2, total: 8 })).toBe('2 من 8');
   });
 
-  it('has text for every step', () => {
-    for (const s of TOUR_STEPS) {
-      expect(tourText(s.title).length).toBeGreaterThan(0);
-      expect(tourText(s.body).length).toBeGreaterThan(0);
+  it('has English and Arabic text for every step', () => {
+    for (const step of TOUR_STEPS) {
+      for (const key of [tourTitleKey(step), tourBodyKey(step)]) {
+        const english = translate('en', key, { appName: 'X' });
+        const arabic = translate('ar', key, { appName: 'X' });
+        expect(english).not.toBe(key);
+        expect(arabic).not.toBe(key);
+        expect(arabic).not.toBe(english);
+        expect(arabic).not.toMatch(/\{\{/);
+      }
     }
+  });
+
+  it('puts the app name in from one place', () => {
+    expect(translate('en', 'tour.welcomeTitle', { appName: 'Knightly' })).toBe('Welcome to Knightly');
+    expect(translate('ar', 'tour.welcomeTitle', { appName: 'Knightly' })).toContain('Knightly');
   });
 });

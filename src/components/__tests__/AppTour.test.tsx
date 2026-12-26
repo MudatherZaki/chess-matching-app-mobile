@@ -2,7 +2,11 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import AppTour from '../AppTour';
 import { useTourStore } from '@/store/tourStore';
-import { TOUR_STEPS, tourText } from '@/tour/tourSteps';
+import { TOUR_STEPS } from '@/tour/tourSteps';
+import { translate } from '@/i18n';
+import { APP_NAME } from '@/brand';
+
+const en = (key: string) => translate('en', key, { appName: APP_NAME });
 
 jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'Icon');
 jest.mock('react-native-safe-area-context', () => ({
@@ -24,24 +28,24 @@ describe('AppTour', () => {
   it('walks through the steps and opens each tab it describes', () => {
     const onShowTab = jest.fn();
     const screen = render(<AppTour tabBarHeight={68} onShowTab={onShowTab} />);
-    expect(screen.getByText(tourText('welcome.title'))).toBeTruthy();
+    expect(screen.getByText(en('tour.welcomeTitle'))).toBeTruthy();
     expect(onShowTab).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByText(tourText('button.next')));
-    expect(screen.getByText(tourText('radar.title'))).toBeTruthy();
+    fireEvent.press(screen.getByText(en('tour.next')));
+    expect(screen.getByText(en('tour.radarTitle'))).toBeTruthy();
     expect(onShowTab).toHaveBeenLastCalledWith('HomeStack');
 
-    fireEvent.press(screen.getByText(tourText('button.back')));
-    expect(screen.getByText(tourText('welcome.title'))).toBeTruthy();
+    fireEvent.press(screen.getByText(en('tour.back')));
+    expect(screen.getByText(en('tour.welcomeTitle'))).toBeTruthy();
 
     act(() => useTourStore.setState({ step: TOUR_STEPS.length - 1 }));
-    expect(screen.getByText(tourText('button.done'))).toBeTruthy();
-    expect(screen.queryByText(tourText('button.skip'))).toBeNull();
+    expect(screen.getByText(en('tour.done'))).toBeTruthy();
+    expect(screen.queryByText(en('tour.skip'))).toBeNull();
   });
 
   it('closes on Skip', () => {
     const screen = render(<AppTour tabBarHeight={68} onShowTab={jest.fn()} />);
-    fireEvent.press(screen.getByText(tourText('button.skip')));
+    fireEvent.press(screen.getByText(en('tour.skip')));
     expect(useTourStore.getState().visible).toBe(false);
   });
 });

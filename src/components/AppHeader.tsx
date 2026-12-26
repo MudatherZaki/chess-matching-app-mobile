@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, I18nManager } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -7,8 +7,10 @@ import { useAuthStore } from '@/store/authStore';
 import { useLocationStore } from '@/store/locationStore';
 import { Avatar } from './Avatar';
 import { colors, radius, spacing, typography } from '@/theme';
+import { flipIcon, t } from '@/i18n';
+import { APP_NAME } from '@/brand';
 
-export const APP_NAME = 'BlitzMate';
+export { APP_NAME };
 
 export default function AppHeader({
   subtitle,
@@ -28,7 +30,7 @@ export default function AppHeader({
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
       {onBack ? (
         <TouchableOpacity onPress={onBack} style={styles.logo} hitSlop={8}>
-          <Icon name="arrow-left" size={22} color={colors.textPrimary} />
+          <Icon name={flipIcon('arrow-left')} size={22} color={colors.textPrimary} />
         </TouchableOpacity>
       ) : (
         <View style={styles.logo}>
@@ -50,7 +52,7 @@ export default function AppHeader({
         ]}>
         <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
         <Text style={[styles.statusText, { color: statusColor }]}>
-          {isAvailable ? 'Ready to play' : 'Offline'}
+          {isAvailable ? t('header.readyToPlay') : t('header.offline')}
         </Text>
       </TouchableOpacity>
 
@@ -100,7 +102,7 @@ const styles = StyleSheet.create({
   brandName: {
     ...typography.label,
     fontSize: 13,
-    letterSpacing: 3,
+    letterSpacing: I18nManager.isRTL ? 0 : 3,
     color: colors.primary,
     marginTop: spacing.sm + 4,
   },

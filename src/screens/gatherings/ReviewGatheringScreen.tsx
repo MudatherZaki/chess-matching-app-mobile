@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Avatar, Button, Card, Chip, Input, LoadingSpinner, Toggle } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { REVIEW_TAG_LABELS } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'ReviewGathering'>;
 
@@ -33,12 +34,12 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
       .getGathering(gatheringId)
       .then(setGathering)
       .catch(() => {
-        Alert.alert('Error', 'Could not load this gathering.');
+        Alert.alert(t('common.error'), t('review.couldntLoad'));
         navigation.goBack();
       });
   }, [gatheringId, navigation]);
 
-  if (!gathering) return <LoadingSpinner message="Loading..." />;
+  if (!gathering) return <LoadingSpinner message={t('common.loading')} />;
 
   const reviewed = gathering.reviewedByMe ?? [];
   const others = gathering.members.filter(m => m.id !== myId && !reviewed.includes(m.id));
@@ -48,7 +49,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
 
   const toggleTag = (id: string, tag: ReviewTag) => {
     const tags = draftFor(id).tags;
-    update(id, { tags: tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag] });
+    update(id, { tags: tags.includes(tag) ? tags.filter(x => x !== tag) : [...tags, tag] });
   };
 
   const filled = others.filter(m => {
@@ -76,12 +77,12 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
     setSaving(false);
     if (failed.length) {
       Alert.alert(
-        'Some reviews were not saved',
-        `Couldn't save for ${failed.join(', ')}. You may have reviewed them already.`,
+        t('review.someFailed'),
+        t('review.someFailedBody', { names: failed.join(t('common.listSeparator')) }),
       );
     } else {
-      Alert.alert('Thanks!', 'Your reviews help people find good company.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
+      Alert.alert(t('review.thanks'), t('review.thanksBody'), [
+        { text: t('common.ok'), onPress: () => navigation.goBack() },
       ]);
     }
   };
@@ -89,7 +90,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>
-        How was meeting everyone? Skip anyone you'd rather not review.
+        {t('review.intro')}
       </Text>
 
       {others.map(m => {
@@ -102,7 +103,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
             </View>
 
             <View style={styles.row}>
-              <Text style={styles.rowLabel}>Didn't show up</Text>
+              <Text style={styles.rowLabel}>{t('review.noShow')}</Text>
               <Toggle value={d.noShow} onValueChange={v => update(m.id, { noShow: v })} />
             </View>
 
@@ -120,7 +121,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
             )}
 
             <Input
-              placeholder="Anything to add? (optional)"
+              placeholder={t('review.commentPlaceholder')}
               value={d.comment}
               onChangeText={comment => update(m.id, { comment })}
               maxLength={500}
@@ -131,7 +132,7 @@ export default function ReviewGatheringScreen({ route, navigation }: Props) {
       })}
 
       <Button
-        title={filled.length ? `Send ${filled.length} review${filled.length > 1 ? 's' : ''}` : 'Send reviews'}
+        title={filled.length ? t('review.sendCount', { count: filled.length }) : t('review.send')}
         disabled={!filled.length}
         loading={saving}
         onPress={handleSubmit}

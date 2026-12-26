@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/authStore';
 import { errorMessage } from '@services/api';
 import { Button, Input, BrandMark } from '@/components';
 import { colors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -50,11 +51,11 @@ export default function VerifyEmailScreen() {
     setError(null);
     try {
       await resendVerificationCode();
-      if (!quiet) setNotice('We sent you a new code.');
+      if (!quiet) setNotice(t('verify.sentNew'));
     } catch (e: any) {
       // Already sent one in the last minute: the countdown covers it
       if (e?.response?.status !== 429 && !quiet) {
-        setError(errorMessage(e, "We couldn't send the email. Please try again."));
+        setError(errorMessage(e, t('verify.couldntSend')));
       }
     } finally {
       setSending(false);
@@ -74,7 +75,7 @@ export default function VerifyEmailScreen() {
   const submit = async (value = code) => {
     const digits = value.replace(/\D/g, '');
     if (digits.length !== 6) {
-      setError('Enter the 6-digit code from the email.');
+      setError(t('verify.enterCode'));
       return;
     }
     setVerifying(true);
@@ -84,7 +85,7 @@ export default function VerifyEmailScreen() {
       await verifyEmail(digits);
       // The navigator switches to the app once the profile says verified
     } catch (e: any) {
-      setError(errorMessage(e, "That code didn't work. Please try again."));
+      setError(errorMessage(e, t('verify.codeFailed')));
       setVerifying(false);
     }
   };
@@ -105,15 +106,16 @@ export default function VerifyEmailScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <BrandMark />
-          <Text style={styles.title}>Check your email</Text>
+          <Text style={styles.title}>{t('verify.title')}</Text>
           <Text style={styles.subtitle}>
-            We sent a 6-digit code to{'\n'}
+            {t('verify.sentTo')}
+            {'\n'}
             <Text style={styles.email}>{user?.email}</Text>
           </Text>
         </View>
 
         <Input
-          label="Code"
+          label={t('verify.code')}
           icon="mark-email-read"
           placeholder="123456"
           value={code}
@@ -129,7 +131,7 @@ export default function VerifyEmailScreen() {
         {notice && !error && <Text style={styles.notice}>{notice}</Text>}
 
         <Button
-          title="Confirm Email"
+          title={t('verify.confirm')}
           onPress={() => submit()}
           loading={verifying}
           disabled={verifying}
@@ -141,19 +143,22 @@ export default function VerifyEmailScreen() {
           disabled={wait > 0 || sending}
         >
           <Text style={[styles.linkText, (wait > 0 || sending) && styles.linkDisabled]}>
-            {wait > 0 ? `Send a new code in ${wait}s` : sending ? 'Sending…' : 'Send a new code'}
+            {wait > 0
+              ? t('verify.resendIn', { seconds: wait })
+              : sending
+                ? t('verify.sending')
+                : t('verify.resend')}
           </Text>
         </TouchableOpacity>
 
         <Text style={styles.why}>
-          BlitzMate is about meeting people in person, so you need a confirmed email to see players
-          nearby and join gatherings. You can set up your profile in the meantime.
+          {t('verify.why')}
         </Text>
 
-        <Button title="Do This Later" variant="ghost" onPress={() => setVerifyEmailLater(true)} />
+        <Button title={t('verify.later')} variant="ghost" onPress={() => setVerifyEmailLater(true)} />
         <TouchableOpacity style={styles.link} onPress={logout}>
           <Text style={styles.footerText}>
-            Wrong email? <Text style={styles.linkText}>Sign out</Text>
+            {t('verify.wrongEmail')} <Text style={styles.linkText}>{t('verify.signOut')}</Text>
           </Text>
         </TouchableOpacity>
       </ScrollView>

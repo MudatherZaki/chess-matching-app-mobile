@@ -1,4 +1,8 @@
-import { Platform } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
+
+// Arabic letters join up, so spacing them out breaks the words. The layout is
+// right-to-left exactly when the app is in Arabic.
+const spaced = (value: number) => (I18nManager.isRTL ? 0 : value);
 
 export const colors = {
   // Neon green — primary actions, "live" states
@@ -55,8 +59,8 @@ export const fonts = {
 };
 
 export const typography = {
-  display: { fontSize: 30, fontWeight: '800' as const, letterSpacing: -0.5 },
-  h1: { fontSize: 28, fontWeight: '800' as const, letterSpacing: -0.3 },
+  display: { fontSize: 30, fontWeight: '800' as const, letterSpacing: spaced(-0.5) },
+  h1: { fontSize: 28, fontWeight: '800' as const, letterSpacing: spaced(-0.3) },
   h2: { fontSize: 22, fontWeight: '700' as const },
   h3: { fontSize: 18, fontWeight: '700' as const },
   body: { fontSize: 15, fontWeight: '400' as const },
@@ -68,7 +72,7 @@ export const typography = {
     fontFamily: fonts.mono,
     fontSize: 11,
     fontWeight: '700' as const,
-    letterSpacing: 1,
+    letterSpacing: spaced(1),
     textTransform: 'uppercase' as const,
   },
 };

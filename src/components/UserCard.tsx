@@ -8,14 +8,20 @@ import { colors, spacing, typography } from '@/theme';
 import { NearbyUser } from '@/types';
 import { formatDistance } from '@/utils/geolocation';
 import { ratingUtils } from '@/utils';
+import { t } from '@/i18n';
 
 export default function UserCard({
   user,
   onPress,
+  onPlay,
+  playLabel,
   accent = colors.primary,
 }: {
   user: NearbyUser;
   onPress?: () => void;
+  // Quick match: ask them to play now
+  onPlay?: () => void;
+  playLabel?: string;
   accent?: string;
 }) {
   const rating = ratingUtils.best(user);
@@ -35,7 +41,7 @@ export default function UserCard({
             <Text style={styles.name} numberOfLines={1}>
               {user.fullName || user.username}
             </Text>
-            {!rating && <Tag label="Unrated" color={accent} />}
+            {!rating && <Tag label={t('player.unrated')} color={accent} />}
           </View>
           {rating && (
             <View style={styles.ratingRow}>
@@ -45,16 +51,22 @@ export default function UserCard({
           )}
           <View style={styles.metaRow}>
             <Icon name="navigation-variant" size={14} color={colors.textSecondary} />
-            <Text style={styles.distance}>{formatDistance(user.distanceKm)} away</Text>
+            <Text style={styles.distance}>{t('common.away', { distance: formatDistance(user.distanceKm) })}</Text>
             <Text style={styles.username} numberOfLines={1}>
               {' '}• @{user.username}
             </Text>
           </View>
         </View>
+        {onPlay ? (
+          <TouchableOpacity style={[styles.play, { backgroundColor: accent }]} onPress={onPlay} activeOpacity={0.85}>
+            <Icon name="lightning-bolt" size={16} color={colors.textInverse} />
+            <Text style={styles.playText}>{playLabel ?? t('common.play')}</Text>
+          </TouchableOpacity>
+        ) : null}
       </TouchableOpacity>
 
       <View style={styles.tags}>
-        {user.fideRating ? <Tag label="FIDE rated" icon="trophy-outline" style={styles.tag} /> : null}
+        {user.fideRating ? <Tag label={t('player.fideRated')} icon="trophy-outline" style={styles.tag} /> : null}
         {user.linkedAccounts?.map(account => (
           <Tag
             key={account.platform}
@@ -90,6 +102,21 @@ const styles = StyleSheet.create({
   info: {
     flex: 1,
     marginLeft: spacing.md,
+  },
+  play: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginLeft: spacing.sm,
+  },
+  playText: {
+    ...typography.caption,
+    fontWeight: '800',
+    color: colors.textInverse,
+    marginLeft: 4,
   },
   nameRow: {
     flexDirection: 'row',

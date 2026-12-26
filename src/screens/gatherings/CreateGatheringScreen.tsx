@@ -5,18 +5,19 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GatheringsStackParamList } from '@/types';
 import { useGatheringStore } from '@/store/gatheringStore';
 import { useLocationStore } from '@/store/locationStore';
-import { BoardStepper, Button, Card, Chip, Input, SectionHeader } from '@/components';
+import { BoardStepper, Button, Card, Chip, Input, SafetyNote, SectionHeader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'CreateGathering'>;
 
 const START_OPTIONS = [
-  { label: 'Now', minutes: 0 },
-  { label: 'In 30 min', minutes: 30 },
-  { label: 'In 1 hour', minutes: 60 },
-  { label: 'In 2 hours', minutes: 120 },
+  { labelKey: 'create.startNow', minutes: 0 },
+  { labelKey: 'create.startIn30', minutes: 30 },
+  { labelKey: 'create.startIn1h', minutes: 60 },
+  { labelKey: 'create.startIn2h', minutes: 120 },
 ];
 
 const DURATION_OPTIONS = [1, 2, 3, 4];
@@ -24,6 +25,7 @@ const DURATION_OPTIONS = [1, 2, 3, 4];
 export default function CreateGatheringScreen({ navigation }: Props) {
   const createGathering = useGatheringStore(s => s.createGathering);
   const currentLocation = useLocationStore(s => s.currentLocation);
+  const setCurrentLocation = useLocationStore(s => s.setCurrentLocation);
 
   const [venueName, setVenueName] = useState('');
   const [note, setNote] = useState('');
@@ -35,26 +37,28 @@ export default function CreateGatheringScreen({ navigation }: Props) {
   const [boards, setBoards] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  // Start the pin where you are; you can then drag or tap to move it
+  // Start the pin where you are now (the last known spot may be old); you can
+  // then drag or tap to move it
   useEffect(() => {
-    if (currentLocation) return;
     (async () => {
       if (await requestLocationPermission()) {
         try {
-          setPin(await getCurrentLocation());
+          const here = await getCurrentLocation();
+          setPin(here);
+          setCurrentLocation(here);
         } catch {
-          // keep the default pin
+          // keep the last known or default pin
         }
       }
     })();
-  }, [currentLocation]);
+  }, [setCurrentLocation]);
 
   const startsAt = new Date(Date.now() + startIn * 60_000);
   const endsAt = new Date(startsAt.getTime() + hours * 3_600_000);
 
   const handleCreate = async () => {
     if (!venueName.trim()) {
-      Alert.alert('Where are you meeting?', 'Give the venue a name, like "Fountain Plaza tables".');
+      Alert.alert(t('create.whereTitle'), t('create.whereBody'));
       return;
     }
     setSaving(true);
@@ -70,7 +74,7 @@ export default function CreateGatheringScreen({ navigation }: Props) {
       });
       navigation.replace('GatheringDetail', { gatheringId: gathering.id });
     } catch (e: any) {
-      Alert.alert("Couldn't create it", e?.response?.data?.message || 'Please try again.');
+      Alert.alert(t('create.couldntCreate'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setSaving(false);
     }
@@ -79,23 +83,25 @@ export default function CreateGatheringScreen({ navigation }: Props) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Input
-        label="Venue"
+        label={t('create.venue')}
         icon="place"
-        placeholder="Fountain Plaza tables"
+        placeholder={t('create.venuePlaceholder')}
         value={venueName}
         onChangeText={setVenueName}
         maxLength={120}
       />
 
-      <SectionHeader title="Spot on the map" icon="map-marker-outline" />
+      <SafetyNote />
+      <SectionHeader title={t('create.spotOnMap')} icon="map-marker-outline" />
       <Text style={styles.hint}>
-        Tap or drag the pin. People nearby only see a rough area until they're in.
+        {t('create.pinHint')}
       </Text>
       <View style={styles.mapWrap}>
         <MapView
           provider={PROVIDER_DEFAULT}
           style={styles.map}
           region={{ ...pin, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
+          showsUserLocation
           onPress={e => setPin(e.nativeEvent.coordinate)}>
           <Marker
             coordinate={pin}
@@ -106,22 +112,24 @@ export default function CreateGatheringScreen({ navigation }: Props) {
         </MapView>
       </View>
 
-      <SectionHeader title="Starts" icon="clock-outline" />
+      <SectionHeader title={t('create.starts')} icon="clock-outline" />
       <View style={styles.chips}>
         {START_OPTIONS.map(o => (
-          <Chip key={o.label} label={o.label} active={startIn === o.minutes} onPress={() => setStartIn(o.minutes)} />
+          <Chip key={o.labelKey} label={t(o.labelKey)} active={startIn === o.minutes} onPress={() => setStartIn(o.minutes)} />
         ))}
       </View>
 
-      <SectionHeader title="For how long" icon="timer-sand" />
+      <SectionHeader title={t('create.howLong')} icon="timer-sand" />
       <View style={styles.chips}>
         {DURATION_OPTIONS.map(h => (
-          <Chip key={h} label={`${h}h`} active={hours === h} onPress={() => setHours(h)} />
+          <Chip key={h} label={t('common.hoursShort', { h })} active={hours === h} onPress={() => setHours(h)} />
         ))}
       </View>
       <Text style={styles.hint}>
-        {timeUtils.formatTime(startsAt)} – {timeUtils.formatTime(endsAt)}. Anyone can ask to join
-        until it ends.
+        {t('create.windowHint', {
+          start: timeUtils.formatTime(startsAt),
+          end: timeUtils.formatTime(endsAt),
+        })}
       </Text>
 
       <Card style={styles.boards}>
@@ -129,8 +137,8 @@ export default function CreateGatheringScreen({ navigation }: Props) {
       </Card>
 
       <Input
-        label="Note (optional)"
-        placeholder="Bringing a clock. Beginners welcome."
+        label={t('create.noteLabel')}
+        placeholder={t('create.notePlaceholder')}
         value={note}
         onChangeText={setNote}
         multiline
@@ -140,12 +148,11 @@ export default function CreateGatheringScreen({ navigation }: Props) {
 
       <Card style={styles.summary}>
         <Text style={styles.summaryText}>
-          You'll be the host. Anyone who's in can let new people join, and you can end the
-          gathering whenever you're done.
+          {t('create.summary')}
         </Text>
       </Card>
 
-      <Button title="Host gathering" icon="account-group" loading={saving} onPress={handleCreate} />
+      <Button title={t('create.submit')} icon="account-group" loading={saving} onPress={handleCreate} />
     </ScrollView>
   );
 }

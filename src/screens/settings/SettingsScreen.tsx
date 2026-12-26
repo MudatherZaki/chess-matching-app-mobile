@@ -7,8 +7,16 @@ import { useAuthStore } from '@/store/authStore';
 import { useTourStore } from '@/store/tourStore';
 import { AppHeader, Button, Card, IconTile, SectionHeader } from '@/components';
 import { colors, spacing, typography } from '@/theme';
+import { flipIcon, LanguageSetting, setLanguage, t, useI18nStore } from '@/i18n';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Settings'>;
+
+// Each language is named in itself so anyone can find their own
+const LANGUAGE_OPTIONS: { value: LanguageSetting; label: () => string; sub?: () => string }[] = [
+  { value: 'system', label: () => t('settings.languageSystem'), sub: () => t('settings.languageSystemSub') },
+  { value: 'en', label: () => 'English' },
+  { value: 'ar', label: () => 'العربية' },
+];
 
 interface Row {
   icon: string;
@@ -23,10 +31,15 @@ export default function SettingsScreen({ navigation }: Props) {
   const startTour = useTourStore(s => s.start);
 
   const handleLogout = () => {
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout() },
+    Alert.alert(t('settings.logout'), t('settings.logoutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.logout'), style: 'destructive', onPress: () => logout() },
     ]);
+  };
+
+  const languageSetting = useI18nStore(s => s.setting);
+  const chooseLanguage = (value: LanguageSetting) => {
+    if (value !== languageSetting) setLanguage(value);
   };
 
   const toProfile = (screen: 'EditProfile') =>
@@ -34,57 +47,57 @@ export default function SettingsScreen({ navigation }: Props) {
 
   const sections: { title: string; icon: string; color: string; rows: Row[] }[] = [
     {
-      title: 'Account',
+      title: t('settings.account'),
       icon: 'account-cog-outline',
       color: colors.primary,
       rows: [
         {
           icon: 'account-edit-outline',
           color: colors.primary,
-          label: 'Edit profile',
-          sub: 'Name, bio & linked ratings',
+          label: t('settings.editProfile'),
+          sub: t('settings.editProfileSub'),
           onPress: () => toProfile('EditProfile'),
         },
         {
           icon: 'account-group-outline',
           color: colors.warning,
-          label: 'My gatherings',
-          sub: "Meetups you're hosting or have joined",
+          label: t('settings.myGatherings'),
+          sub: t('settings.myGatheringsSub'),
           onPress: () => navigation.getParent()?.navigate('GatheringsStack', { screen: 'GatheringsList' }),
         },
       ],
     },
     {
-      title: 'Safety & Privacy',
+      title: t('settings.safety'),
       icon: 'shield-lock-outline',
       color: colors.secondary,
       rows: [
         {
           icon: 'account-cancel-outline',
           color: colors.danger,
-          label: 'Blocked players',
-          sub: 'Players who can’t see or challenge you',
+          label: t('settings.blocked'),
+          sub: t('settings.blockedSub'),
           onPress: () => navigation.navigate('BlockList'),
         },
       ],
     },
     {
-      title: 'App',
+      title: t('settings.app'),
       icon: 'chess-knight',
       color: colors.warning,
       rows: [
         {
           icon: 'map-marker-path',
           color: colors.primary,
-          label: 'Take the tour',
-          sub: 'A quick walk around the app',
+          label: t('settings.tour'),
+          sub: t('settings.tourSub'),
           onPress: startTour,
         },
         {
           icon: 'information-outline',
           color: colors.secondary,
-          label: 'About',
-          sub: 'Version, terms & credits',
+          label: t('settings.about'),
+          sub: t('settings.aboutSub'),
           onPress: () => navigation.navigate('About'),
         },
       ],
@@ -93,7 +106,7 @@ export default function SettingsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle="Settings" />
+      <AppHeader subtitle={t('settings.title')} />
       <ScrollView contentContainerStyle={styles.container}>
         {sections.map(section => (
           <View key={section.title} style={styles.section}>
@@ -110,21 +123,49 @@ export default function SettingsScreen({ navigation }: Props) {
                     <Text style={styles.rowLabel}>{row.label}</Text>
                     <Text style={styles.rowSub}>{row.sub}</Text>
                   </View>
-                  <Icon name="chevron-right" size={20} color={colors.textTertiary} />
+                  <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
                 </TouchableOpacity>
               ))}
             </Card>
           </View>
         ))}
 
+        <View style={styles.section}>
+          <SectionHeader title={t('settings.language')} icon="translate" color={colors.secondary} />
+          <Card padded={false}>
+            {LANGUAGE_OPTIONS.map((option, index) => {
+              const selected = languageSetting === option.value;
+              return (
+                <TouchableOpacity
+                  key={option.value}
+                  activeOpacity={0.8}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  style={[styles.row, index < LANGUAGE_OPTIONS.length - 1 && styles.rowBorder]}
+                  onPress={() => chooseLanguage(option.value)}>
+                  <View style={styles.rowTextFlush}>
+                    <Text style={styles.rowLabel}>{option.label()}</Text>
+                    {option.sub ? <Text style={styles.rowSub}>{option.sub()}</Text> : null}
+                  </View>
+                  <Icon
+                    name={selected ? 'radiobox-marked' : 'radiobox-blank'}
+                    size={22}
+                    color={selected ? colors.primary : colors.textTertiary}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </Card>
+        </View>
+
         <Button
-          title="Log out"
+          title={t('settings.logout')}
           icon="logout"
           variant="dark"
           onPress={handleLogout}
           style={styles.logout}
         />
-        {user && <Text style={styles.signedIn}>Signed in as {user.email}</Text>}
+        {user && <Text style={styles.signedIn}>{t('settings.signedInAs', { email: user.email })}</Text>}
       </ScrollView>
     </View>
   );
@@ -144,6 +185,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderLight,
   },
   rowText: { flex: 1, marginLeft: spacing.sm + 4 },
+  rowTextFlush: { flex: 1 },
   rowLabel: { ...typography.bodyBold, fontWeight: '800', color: colors.textPrimary },
   rowSub: { ...typography.small, color: colors.textSecondary, marginTop: 2 },
   logout: { marginTop: spacing.sm },

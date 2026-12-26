@@ -10,6 +10,7 @@ import {
   RegisterRequest,
   AuthState,
 } from '@/types';
+import { t } from '@/i18n';
 
 // Store the tokens, then load the profile they belong to
 async function startSession(response: AuthResponse) {
@@ -59,7 +60,7 @@ export const useAuthStore = create<
         verificationCodeSentAt: Date.now(),
       });
     } catch (error: any) {
-      const message = errorMessage(error, 'Registration failed');
+      const message = errorMessage(error, t('auth.registrationFailed'));
       set({ error: message, isLoading: false });
       throw error;
     }
@@ -72,7 +73,7 @@ export const useAuthStore = create<
 
       set({ ...(await startSession(response)), isLoading: false });
     } catch (error: any) {
-      const message = errorMessage(error, 'Login failed');
+      const message = errorMessage(error, t('auth.loginFailed'));
       set({ error: message, isLoading: false });
       throw error;
     }
@@ -91,8 +92,8 @@ export const useAuthStore = create<
       }
       // Server errors carry a message; browser round-trip errors are plain Errors
       const message = error?.isAxiosError
-        ? errorMessage(error, 'Lichess sign-in failed')
-        : error?.message || 'Lichess sign-in failed';
+        ? errorMessage(error, t('auth.lichessFailed'))
+        : error?.message || t('auth.lichessFailed');
       set({ error: message, isLoading: false });
     }
   },

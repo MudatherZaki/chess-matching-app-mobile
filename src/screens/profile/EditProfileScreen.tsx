@@ -7,6 +7,7 @@ import { apiClient } from '@/services/api';
 import { connectLichess, LichessAuthCancelled } from '@/services/lichessAuth';
 import { Button, Input, LinkedAccountCard, SectionHeader } from '@/components';
 import { colors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'EditProfile'>;
 
@@ -54,7 +55,7 @@ export default function EditProfileScreen({ navigation }: Props) {
           e?.response?.data?.details?.[0]?.message ||
             e?.response?.data?.message ||
             e?.message ||
-            'Something went wrong',
+            t('common.somethingWrong'),
         );
       }
     } finally {
@@ -64,10 +65,10 @@ export default function EditProfileScreen({ navigation }: Props) {
 
   const handleUnlink = (platform: LinkedPlatform) => {
     const name = PLATFORM_NAME[platform];
-    Alert.alert(`Disconnect ${name}?`, `Your ${name} ratings will no longer show on your profile.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('edit.disconnectTitle', { name }), t('edit.disconnectBody', { name }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Disconnect',
+        text: t('edit.disconnect'),
         style: 'destructive',
         onPress: () => runAccountAction(platform, 'unlink', ACCOUNT_API[platform].unlink),
       },
@@ -85,7 +86,7 @@ export default function EditProfileScreen({ navigation }: Props) {
       updateUser(updated);
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.message || 'Failed to save profile');
+      Alert.alert(t('common.error'), e?.response?.data?.message || t('edit.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -100,7 +101,7 @@ export default function EditProfileScreen({ navigation }: Props) {
         footer={
           <View style={styles.accountActions}>
             <Button
-              title="Refresh"
+              title={t('common.refresh')}
               icon="refresh"
               variant="dark"
               size="sm"
@@ -110,7 +111,7 @@ export default function EditProfileScreen({ navigation }: Props) {
               style={styles.accountAction}
             />
             <Button
-              title="Disconnect"
+              title={t('edit.disconnect')}
               variant="ghost"
               size="sm"
               onPress={() => handleUnlink(platform)}
@@ -126,24 +127,24 @@ export default function EditProfileScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
-      <Input label="Full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
+      <Input label={t('edit.fullName')} value={fullName} onChangeText={setFullName} autoCapitalize="words" />
       <Input
-        label="Bio"
+        label={t('edit.bio')}
         value={bio}
         onChangeText={setBio}
         multiline
         style={styles.bioInput}
-        placeholder="Tell other players about yourself"
+        placeholder={t('edit.bioPlaceholder')}
       />
       <Input
-        label="FIDE rating"
+        label={t('edit.fideRating')}
         value={fideRating}
         onChangeText={setFideRating}
         keyboardType="number-pad"
       />
 
       <View style={styles.footer}>
-        <Button title="Save Changes" onPress={handleSave} loading={saving} />
+        <Button title={t('edit.save')} onPress={handleSave} loading={saving} />
       </View>
 
       <View style={styles.section}>
@@ -151,10 +152,10 @@ export default function EditProfileScreen({ navigation }: Props) {
         {renderLinked('lichess') ?? (
           <>
             <Text style={styles.helperText}>
-              Sign in with Lichess to show your verified ratings to other players.
+              {t('edit.lichessHelp')}
             </Text>
             <Button
-              title="Connect Lichess"
+              title={t('edit.connectLichess')}
               icon="link-variant"
               variant="dark"
               onPress={() => runAccountAction('lichess', 'connect', connectLichess)}
@@ -170,18 +171,17 @@ export default function EditProfileScreen({ navigation }: Props) {
         {renderLinked('chesscom') ?? (
           <>
             <Text style={styles.helperText}>
-              Add your chess.com username to show your ratings. It will be marked unverified
-              until chess.com sign-in is available.
+              {t('edit.chessComHelp')}
             </Text>
             <Input
-              placeholder="chess.com username"
+              placeholder={t('edit.chessComPlaceholder')}
               value={chessComUsername}
               onChangeText={setChessComUsername}
               autoCapitalize="none"
               autoCorrect={false}
             />
             <Button
-              title="Link Chess.com"
+              title={t('edit.linkChessCom')}
               icon="link-variant"
               variant="dark"
               onPress={() =>

@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 import {
   Avatar,
   BoardStepper,
+  SafetyNote,
   Button,
   Card,
   Input,
@@ -25,6 +26,7 @@ import {
 import { colors, spacing, typography } from '@/theme';
 import { formatDistance } from '@/utils/geolocation';
 import { ratingUtils, timeUtils } from '@/utils';
+import { t } from '@/i18n';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringDetail'>;
 
@@ -46,7 +48,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
     try {
       setGathering(await apiClient.getGathering(gatheringId));
     } catch (e: any) {
-      Alert.alert('Gathering unavailable', e?.response?.data?.message || 'It may have been cancelled.');
+      Alert.alert(t('detail.unavailable'), e?.response?.data?.message || t('detail.maybeCancelled'));
       navigation.goBack();
     } finally {
       setLoading(false);
@@ -75,7 +77,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       await action();
       after ? after() : await load();
     } catch (e: any) {
-      Alert.alert('Something went wrong', e?.response?.data?.message || 'Please try again.');
+      Alert.alert(t('common.somethingWrong'), e?.response?.data?.message || t('common.tryAgain'));
     } finally {
       setBusy(null);
     }
@@ -83,8 +85,8 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
 
   const confirm = (title: string, body: string, action: () => void) =>
     Alert.alert(title, body, [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Yes', style: 'destructive', onPress: action },
+      { text: t('common.notNow'), style: 'cancel' },
+      { text: t('common.yes'), style: 'destructive', onPress: action },
     ]);
 
   const openProfile = (person: GatheringPerson) =>
@@ -94,7 +96,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       initial: false,
     });
 
-  if (loading) return <LoadingSpinner message="Loading gathering..." />;
+  if (loading) return <LoadingSpinner message={t('detail.loading')} />;
   if (!gathering) return null;
 
   const status = STATUS_LABELS[gathering.status];
@@ -121,7 +123,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <Card style={styles.section}>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>{gathering.venueName ?? 'A gathering nearby'}</Text>
+          <Text style={styles.title}>{gathering.venueName ?? t('detail.nearbyFallback')}</Text>
           <Tag label={status.label} color={status.color} dot />
         </View>
         <View style={styles.metaRow}>
@@ -132,10 +134,10 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
           <Icon name="map-marker-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.meta}>
             {point
-              ? 'Exact spot shared with members'
+              ? t('detail.spotShared')
               : gathering.distanceKm !== undefined
-                ? `About ${formatDistance(gathering.distanceKm)} away. The exact spot is shared once you're in.`
-                : "The exact spot is shared once you're in."}
+                ? t('detail.aboutAwaySpot', { distance: formatDistance(gathering.distanceKm) })
+                : t('detail.spotOnceIn')}
           </Text>
         </View>
         <View style={styles.metaRow}>
@@ -149,20 +151,20 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
             <Icon name="checkerboard-plus" size={16} color={colors.warning} />
             <Text style={styles.shortText}>
               {gathering.boardCount === 0
-                ? 'No boards yet. If you have one, bring it along.'
-                : 'Could use another board. If you have one, bring it along.'}
+                ? t('detail.noBoardsYet')
+                : t('detail.anotherBoard')}
             </Text>
           </View>
         )}
         {gathering.note ? <Text style={styles.note}>{gathering.note}</Text> : null}
         {point && active && (
-          <Button title="Directions" icon="navigation-variant" variant="outline" onPress={openMaps} style={styles.top} />
+          <Button title={t('detail.directions')} icon="navigation-variant" variant="outline" onPress={openMaps} style={styles.top} />
         )}
       </Card>
 
       <View style={styles.section}>
         <SectionHeader
-          title={`${active ? "Who's coming" : 'Who came'} (${gathering.memberCount})`}
+          title={`${active ? t('detail.whosComing') : t('detail.whoCame')} (${gathering.memberCount})`}
           icon="account-group-outline"
         />
         {gathering.members.map(m => (
@@ -180,7 +182,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
           <BoardStepper
             value={me.boardCount}
             onChange={changeMyBoards}
-            subtitle="Forgot yours, or found a spare? Change it here."
+            subtitle={t('detail.changeBoards')}
             disabled={busy === 'boards'}
           />
         </Card>
@@ -188,23 +190,26 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
 
       {gathering.isMember && active && requests.length > 0 && (
         <View style={styles.section}>
-          <SectionHeader title="Asking to join" icon="hand-wave-outline" />
-          <Text style={styles.hint}>One yes from anyone here lets them in.</Text>
+          <SectionHeader title={t('detail.askingToJoin')} icon="hand-wave-outline" />
+          <Text style={styles.hint}>{t('detail.oneYes')}</Text>
           {requests.map(r => (
             <Card key={r.id} style={styles.request}>
               <PersonRow person={r.requester} onPress={() => openProfile(r.requester)} bare />
               {r.message ? <Text style={styles.quote}>"{r.message}"</Text> : null}
-              <Text style={styles.hint}>Lapses in {timeUtils.getTimeUntilExpiry(r.expiresAt)}</Text>
+              <Text style={styles.hint}>
+                {t('gatherings.lapsesIn', { time: timeUtils.getTimeUntilExpiry(r.expiresAt) })}
+              </Text>
+              <SafetyNote style={styles.safety} />
               <View style={styles.actions}>
                 <Button
-                  title="Not this time"
+                  title={t('gatherings.notThisTime')}
                   variant="dark"
                   disabled={busy === r.id}
                   onPress={() => run(r.id, () => store.rejectRequest(r.id))}
                   style={styles.grow}
                 />
                 <Button
-                  title="Let them in"
+                  title={t('gatherings.letIn')}
                   icon="check"
                   loading={busy === r.id}
                   onPress={() => run(r.id, () => store.approveRequest(r.id))}
@@ -219,12 +224,12 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
       <View style={styles.section}>
         {!gathering.isMember && active && !gathering.myPendingRequestId && (
           <Card>
-            <Text style={styles.cardTitle}>Ask to join</Text>
+            <Text style={styles.cardTitle}>{t('detail.askToJoin')}</Text>
             <Text style={styles.hint}>
-              Anyone already in can let you in. Your request lapses after 15 minutes.
+              {t('detail.askHint')}
             </Text>
             <Input
-              placeholder="Say hi (optional)"
+              placeholder={t('detail.sayHi')}
               value={message}
               onChangeText={setMessage}
               maxLength={300}
@@ -232,8 +237,9 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
             <View style={styles.joinBoards}>
               <BoardStepper value={joinBoards} onChange={setJoinBoards} />
             </View>
+            <SafetyNote />
             <Button
-              title="Ask to join"
+              title={t('detail.askToJoin')}
               icon="hand-wave-outline"
               loading={busy === 'join'}
               onPress={() =>
@@ -247,10 +253,10 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
 
         {!gathering.isMember && gathering.myPendingRequestId && (
           <Card>
-            <Text style={styles.cardTitle}>Request sent</Text>
-            <Text style={styles.hint}>You'll hear back as soon as someone here says yes.</Text>
+            <Text style={styles.cardTitle}>{t('detail.requestSent')}</Text>
+            <Text style={styles.hint}>{t('detail.hearBack')}</Text>
             <Button
-              title="Withdraw request"
+              title={t('detail.withdrawRequest')}
               variant="outline"
               loading={busy === 'withdraw'}
               onPress={() => run('withdraw', () => store.withdrawRequest(gathering.myPendingRequestId!))}
@@ -260,11 +266,11 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
 
         {gathering.isMember && !gathering.isHost && active && (
           <Button
-            title="Leave gathering"
+            title={t('detail.leave')}
             variant="outline"
             loading={busy === 'leave'}
             onPress={() =>
-              confirm('Leave this gathering?', 'You can ask to join again later.', () =>
+              confirm(t('detail.leaveTitle'), t('detail.leaveBody'), () =>
                 run('leave', () => store.leaveGathering(gathering.id), () => navigation.goBack()),
               )
             }
@@ -274,22 +280,22 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
         {gathering.isHost && active && (
           <>
             <Button
-              title="End gathering"
+              title={t('detail.end')}
               icon="flag-checkered"
               variant="dark"
               loading={busy === 'end'}
               onPress={() =>
-                confirm('End the gathering?', 'Everyone can then leave a short review.', () =>
+                confirm(t('detail.endTitle'), t('detail.endBody'), () =>
                   run('end', () => store.endGathering(gathering.id)),
                 )
               }
             />
             <Button
-              title="Cancel gathering"
+              title={t('detail.cancel')}
               variant="danger"
               loading={busy === 'cancel'}
               onPress={() =>
-                confirm('Cancel the gathering?', 'Everyone in it will be told.', () =>
+                confirm(t('detail.cancelTitle'), t('detail.cancelBody'), () =>
                   run('cancel', () => store.cancelGathering(gathering.id), () => navigation.goBack()),
                 )
               }
@@ -300,7 +306,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
 
         {gathering.isMember && gathering.status === 'ended' && leftToReview.length > 0 && (
           <Button
-            title="Review the meetup"
+            title={t('detail.review')}
             icon="message-star-outline"
             onPress={() => navigation.navigate('ReviewGathering', { gatheringId: gathering.id })}
           />
@@ -328,13 +334,13 @@ function PersonRow({
       <View style={styles.personInfo}>
         <Text style={styles.personName}>{person.fullName || person.username}</Text>
         <View style={styles.personTags}>
-          {isHost && <Tag label="Host" color={colors.primary} style={styles.personTag} />}
+          {isHost && <Tag label={t('detail.host')} color={colors.primary} style={styles.personTag} />}
           {person.boardCount > 0 && (
             <Tag label={boardsLabel(person.boardCount)} icon="checkerboard" style={styles.personTag} />
           )}
         </View>
       </View>
-      {rating ? <RatingBadge label={rating.label} rating={rating.rating} /> : <Tag label="Unrated" />}
+      {rating ? <RatingBadge label={rating.label} rating={rating.rating} /> : <Tag label={t('player.unrated')} />}
     </TouchableOpacity>
   );
   return bare ? row : <Card style={styles.personCard}>{row}</Card>;
@@ -362,6 +368,7 @@ const styles = StyleSheet.create({
   },
   shortText: { ...typography.caption, color: colors.warning, marginLeft: 6, flex: 1 },
   joinBoards: { marginBottom: spacing.md },
+  safety: { marginTop: spacing.sm, marginBottom: 0 },
   hint: { ...typography.caption, color: colors.textSecondary, marginVertical: spacing.xs },
   cardTitle: { ...typography.h3, color: colors.textPrimary },
   quote: { ...typography.body, color: colors.textPrimary, fontStyle: 'italic', marginTop: spacing.sm },

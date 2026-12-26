@@ -12,9 +12,11 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabParamList } from '@/types';
 import { useTourStore } from '@/store/tourStore';
-import { TAB_ORDER, TOUR_STEPS, tourText } from '@/tour/tourSteps';
+import { TAB_ORDER, TOUR_STEPS, tourBodyKey, tourTitleKey } from '@/tour/tourSteps';
+import { useT } from '@/i18n';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import Button from './Button';
+import { APP_NAME } from '@/brand';
 
 const DIM = 'rgba(3, 6, 10, 0.78)';
 
@@ -34,6 +36,7 @@ export default function AppTour({ tabBarHeight, onShowTab }: Props) {
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
+  const t = useT();
 
   const current = TOUR_STEPS[Math.min(step, TOUR_STEPS.length - 1)];
   const isLast = step === TOUR_STEPS.length - 1;
@@ -98,19 +101,19 @@ export default function AppTour({ tabBarHeight, onShowTab }: Props) {
             <Icon name={current.icon} size={24} color={colors.primary} />
           </View>
           <Text style={styles.counter}>
-            {tourText('step.counter', { current: step + 1, total: TOUR_STEPS.length })}
+            {t('tour.counter', { current: step + 1, total: TOUR_STEPS.length })}
           </Text>
           {!isLast && (
             <TouchableOpacity onPress={finish} hitSlop={12} accessibilityRole="button">
-              <Text style={styles.skip}>{tourText('button.skip')}</Text>
+              <Text style={styles.skip}>{t('tour.skip')}</Text>
             </TouchableOpacity>
           )}
         </View>
 
         <Text style={styles.title} accessibilityRole="header">
-          {tourText(current.title)}
+          {t(tourTitleKey(current), { appName: APP_NAME })}
         </Text>
-        <Text style={styles.body}>{tourText(current.body)}</Text>
+        <Text style={styles.body}>{t(tourBodyKey(current), { appName: APP_NAME })}</Text>
 
         <View style={styles.dots}>
           {TOUR_STEPS.map((s, i) => (
@@ -121,14 +124,14 @@ export default function AppTour({ tabBarHeight, onShowTab }: Props) {
         <View style={styles.buttons}>
           {step > 0 && (
             <Button
-              title={tourText('button.back')}
+              title={t('tour.back')}
               variant="dark"
               onPress={back}
               style={styles.button}
             />
           )}
           <Button
-            title={tourText(isLast ? 'button.done' : 'button.next')}
+            title={t(isLast ? 'tour.done' : 'tour.next')}
             icon={isLast ? 'chess-pawn' : undefined}
             onPress={next}
             style={styles.button}
