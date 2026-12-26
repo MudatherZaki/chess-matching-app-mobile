@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "892763818282",
+    "project_id": "chessmatchingapp",
+    "storage_bucket": "chessmatchingapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:892763818282:android:3d3bf757ec2ca8daf4f653",
+        "android_client_info": {
+          "package_name": "com.chessmatchingapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdMU6gwtcvraeI6d02J5ybWK8ssWRuxjU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

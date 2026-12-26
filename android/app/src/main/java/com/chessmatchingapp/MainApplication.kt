@@ -1,6 +1,9 @@
 package com.chessmatchingapp
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -46,5 +49,30 @@ class MainApplication : Application(), ReactApplication {
       load()
     }
     ReactNativeFlipper.initializeFlipper(this, reactNativeHost.reactInstanceManager)
+    createNotificationChannels()
+  }
+
+  /**
+   * One channel per kind of push, so people can mute chat in the phone's
+   * settings and keep requests. The ids match PushChannels on the server.
+   */
+  private fun createNotificationChannels() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val manager = getSystemService(NotificationManager::class.java) ?: return
+    manager.createNotificationChannels(
+        listOf(
+            NotificationChannel(
+                    "quick_match",
+                    getString(R.string.channel_quick_match),
+                    NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = getString(R.string.channel_quick_match_description) },
+            NotificationChannel(
+                    "gatherings",
+                    getString(R.string.channel_gatherings),
+                    NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = getString(R.string.channel_gatherings_description) },
+            NotificationChannel(
+                    "chat", getString(R.string.channel_chat), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = getString(R.string.channel_chat_description) }))
   }
 }
