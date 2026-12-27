@@ -18,12 +18,14 @@ export const STATUS_LABELS: Record<GatheringStatus, { label: string; color: stri
   cancelled: { get label() { return t('gathering.status.cancelled'); }, color: colors.danger },
 };
 
-// "Today 18:00 – 20:00" style window
-export function formatWindow(startsAt: string, endsAt: string) {
+// "Today 18:00 – 20:00" style window. Once a gathering is kept open past its
+// planned end, it has no set end: "Today 18:00 – still going".
+export function formatWindow(startsAt: string, endsAt: string, keptOpen?: boolean) {
   const start = new Date(startsAt);
   const today = new Date().toDateString() === start.toDateString();
   const day = today ? t('common.today') : timeUtils.formatDate(start);
-  return `${day} ${timeUtils.formatTime(start)} – ${timeUtils.formatTime(endsAt)}`;
+  const end = keptOpen ? t('gathering.stillGoing') : timeUtils.formatTime(endsAt);
+  return `${day} ${timeUtils.formatTime(start)} – ${end}`;
 }
 
 const MAX_FACES = 5;
@@ -53,7 +55,17 @@ export default function GatheringCard({
             <Text style={styles.title} numberOfLines={1}>
               {gathering.venueName ?? t('gathering.hostedBy', { name: gathering.host.fullName || gathering.host.username })}
             </Text>
-            <Text style={styles.sub}>{formatWindow(gathering.startsAt, gathering.endsAt)}</Text>
+            <Text style={styles.sub}>
+              {formatWindow(gathering.startsAt, gathering.endsAt, gathering.keptOpen)}
+            </Text>
+            {gathering.askedIfStillPlaying && (
+              <Tag
+                label={t('gathering.stillPlaying')}
+                icon="help-circle-outline"
+                color={colors.warning}
+                style={styles.askTag}
+              />
+            )}
           </View>
           <Tag label={status.label} color={status.color} dot />
         </View>
@@ -112,6 +124,7 @@ const styles = StyleSheet.create({
   info: { flex: 1, marginHorizontal: spacing.md },
   title: { ...typography.h3, color: colors.textPrimary },
   sub: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  askTag: { alignSelf: 'flex-start', marginTop: spacing.xs },
   note: { ...typography.body, color: colors.textPrimary, marginTop: spacing.sm },
   bottom: {
     flexDirection: 'row',

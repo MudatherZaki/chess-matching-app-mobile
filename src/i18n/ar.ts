@@ -341,6 +341,9 @@ const ar: Translations = {
     approvedBodyAt: 'تمت الموافقة على طلبك للانضمام إلى {{venue}}.',
     chatTitle: '{{name}} · {{venue}}',
     chatTitleNoVenue: '{{name}}',
+    stillPlayingTitle: 'هل ما زلت تلعب؟',
+    stillPlayingBody: 'مر وقت على تجمع {{venue}}. اضغط لتخبرنا إن كنت ما زلت تلعب.',
+    stillPlayingBodyNoVenue: 'مر وقت وأنت تلعب. اضغط لتخبرنا إن كنت ما زلت تلعب.',
   },
   joinedBanner: {
     joined: 'انضم {{name}}',
@@ -366,6 +369,8 @@ const ar: Translations = {
     aboutAway: 'على بُعد {{distance}} تقريبًا',
     venueAfterJoin: 'يظهر المكان بعد انضمامك',
     couldUseBoard: 'يحتاج إلى رقعة',
+    stillGoing: 'مستمر',
+    stillPlaying: 'هل ما زلت تلعب؟',
     requested: 'تم الطلب',
   },
   gatherings: {
@@ -409,7 +414,7 @@ const ar: Translations = {
     pinHint: 'انقر على الدبوس أو اسحبه. لا يرى القريبون إلا منطقة تقريبية حتى ينضموا.',
     starts: 'يبدأ',
     howLong: 'المدة',
-    windowHint: '{{start}} – {{end}}. يمكن لأي شخص طلب الانضمام حتى ينتهي.',
+    windowHint: '{{start}} – {{end}}. يمكن لأي شخص طلب الانضمام حتى ينتهي. وإن كان اللاعبون ما زالوا يلعبون، يبقى مفتوحًا.',
     noteLabel: 'ملاحظة (اختياري)',
     notePlaceholder: 'سأحضر ساعة شطرنج. المبتدئون مرحَّب بهم.',
     summary:
@@ -449,6 +454,13 @@ const ar: Translations = {
     cancelBody: 'سيُبلَّغ كل المشاركين.',
     review: 'قيّم اللقاء',
     host: 'المضيف',
+    stillPlayingTitle: 'هل ما زلت تلعب؟',
+    stillPlayingBody:
+      'يبقى هذا التجمّع مفتوحًا ما دام هناك من يلعب. أخبر الآخرين إن كنت ما زلت هنا. إن لم ترد خلال ساعتين سنعتبر أنك انتهيت.',
+    stillPlayingYes: 'ما زلت ألعب',
+    stillPlayingNo: 'انتهيت',
+    doneTitle: 'انتهيت من اللعب؟',
+    doneBody: 'ستغادر التجمّع. وإن كنتم آخر من يلعب، ينتهي التجمّع ويمكنكم تقييم بعضكم.',
   },
   review: {
     couldntLoad: 'تعذّر تحميل هذا التجمّع.',

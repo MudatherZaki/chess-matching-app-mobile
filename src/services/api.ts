@@ -381,6 +381,13 @@ class ApiClient {
     await this.instance.post(`/api/v1/gatherings/${gatheringId}/leave`, {});
   }
 
+  // Answer "still playing?": no takes you out of the gathering (or ends it
+  // once fewer than two would be left playing)
+  async answerStillPlaying(gatheringId: string, stillPlaying: boolean): Promise<void> {
+    if (USE_MOCK_DATA && isMockId(gatheringId)) return stillPlaying ? undefined : mockApi.leave(gatheringId);
+    await this.instance.post(`/api/v1/gatherings/${gatheringId}/still-playing`, { stillPlaying });
+  }
+
   async endGathering(gatheringId: string): Promise<void> {
     if (USE_MOCK_DATA && isMockId(gatheringId)) return mockApi.end(gatheringId);
     await this.instance.post(`/api/v1/gatherings/${gatheringId}/end`, {});
