@@ -183,6 +183,11 @@ export interface Gathering {
   lastMessageAt?: string;
   // Members only: when the latest chat message you've seen was sent
   myChatReadUpTo?: string;
+  // Its planned end passed with people still playing, so it stayed open;
+  // endsAt is then just the next "still playing?" check
+  keptOpen?: boolean;
+  // You've been asked "still playing?" and haven't answered yet
+  askedIfStillPlaying?: boolean;
   createdAt: string;
 }
 
@@ -330,6 +335,12 @@ export interface MemberJoinedPayload {
   venueName: string;
   member: GatheringPerson;
   memberCount: number;
+}
+
+export interface StillPlayingCheckPayload {
+  gatheringId: string;
+  venueName: string;
+  askedAt: string;
 }
 
 export interface GatheringUpdatedPayload {

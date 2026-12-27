@@ -6,6 +6,8 @@ jest.mock('@services/api', () => ({
       id: gatheringId,
       boardCount,
     })),
+    answerStillPlaying: jest.fn(async () => undefined),
+    getMyGatherings: jest.fn(async () => ({ gatherings: [], count: 0 })),
   },
 }));
 
@@ -65,5 +67,24 @@ describe('boards', () => {
     expect(state.mine[0]).toMatchObject({ status: 'gathered', memberCount: 3, boardCount: 1 });
     expect(state.nearby[0]).toMatchObject({ memberCount: 1, boardCount: 0 });
     expect(state.updateVersions).toEqual({ g1: 1 });
+  });
+});
+
+describe('still playing?', () => {
+  it('sends the answer and clears the question', async () => {
+    useGatheringStore.setState({ mine: [gathering('g1', { askedIfStillPlaying: true })] });
+    // Keep the follow-up refresh from replacing the list mid-test
+    apiClient.getMyGatherings.mockImplementationOnce(() => new Promise(() => {}));
+
+    await useGatheringStore.getState().answerStillPlaying('g1', true);
+
+    expect(apiClient.answerStillPlaying).toHaveBeenCalledWith('g1', true);
+    expect(useGatheringStore.getState().mine[0].askedIfStillPlaying).toBe(false);
+  });
+
+  it('marks a gathering as changed so its screen reloads', () => {
+    useGatheringStore.getState().markChanged('g1');
+    useGatheringStore.getState().markChanged('g1');
+    expect(useGatheringStore.getState().updateVersions.g1).toBe(2);
   });
 });

@@ -389,6 +389,20 @@ const AppTabNavigator = () => {
         });
       },
       onGatheringChatReceipt: payload => useChatStore.getState().applyReceipt(payload),
+      // The gathering has been going a while: ask if they're still playing.
+      // iPhones get no push, so this banner and the gathering screen are how they answer.
+      onStillPlayingCheck: ({ gatheringId, venueName }) => {
+        fetchMine().catch(() => {});
+        useGatheringStore.getState().markChanged(gatheringId);
+        showNotice({
+          icon: 'chess-pawn',
+          title: t('notices.stillPlayingTitle'),
+          body: venueName
+            ? t('notices.stillPlayingBody', { venue: venueName })
+            : t('notices.stillPlayingBodyNoVenue'),
+          target: { type: 'still_playing', gatheringId },
+        });
+      },
       // Events sent while the connection was down never arrive, so catch up
       onReconnected: () => {
         catchUpQuickMatches();

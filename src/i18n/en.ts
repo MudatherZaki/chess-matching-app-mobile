@@ -293,6 +293,9 @@ const en = {
     approvedBodyAt: 'Your request to join {{venue}} was approved.',
     chatTitle: '{{name}} · {{venue}}',
     chatTitleNoVenue: '{{name}}',
+    stillPlayingTitle: 'Still playing?',
+    stillPlayingBody: "You've been at {{venue}} a while. Tap to say if you're still playing.",
+    stillPlayingBodyNoVenue: "You've been playing a while. Tap to say if you're still at it.",
   },
   joinedBanner: {
     joined: '{{name}} joined',
@@ -311,6 +314,8 @@ const en = {
     aboutAway: 'About {{distance}} away',
     venueAfterJoin: 'Venue shared once you join',
     couldUseBoard: 'Could use a board',
+    stillGoing: 'still going',
+    stillPlaying: 'Still playing?',
     requested: 'Requested',
   },
   gatherings: {
@@ -355,7 +360,8 @@ const en = {
     pinHint: "Tap or drag the pin. People nearby only see a rough area until they're in.",
     starts: 'Starts',
     howLong: 'For how long',
-    windowHint: '{{start}} – {{end}}. Anyone can ask to join until it ends.',
+    windowHint:
+      "{{start}} – {{end}}. Anyone can ask to join until it ends. If people are still playing by then, it stays open.",
     noteLabel: 'Note (optional)',
     notePlaceholder: 'Bringing a clock. Beginners welcome.',
     summary:
@@ -395,6 +401,13 @@ const en = {
     cancelBody: 'Everyone in it will be told.',
     review: 'Review the meetup',
     host: 'Host',
+    stillPlayingTitle: 'Still playing?',
+    stillPlayingBody:
+      "This gathering stays open while people play. Let the others know if you're still here. If you don't answer within 2 hours, we'll take it that you're done.",
+    stillPlayingYes: 'Still playing',
+    stillPlayingNo: "I'm done",
+    doneTitle: 'Done playing?',
+    doneBody: "You'll leave the gathering. If you were the last ones playing, it ends and you can review each other.",
   },
   review: {
     couldntLoad: 'Could not load this gathering.',

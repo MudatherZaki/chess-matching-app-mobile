@@ -15,6 +15,7 @@ import {
   MemberJoinedPayload,
   QuickMatch,
   QuickMatchResolvedPayload,
+  StillPlayingCheckPayload,
   UserAvailabilityChangedPayload,
 } from '@/types';
 
@@ -28,6 +29,7 @@ export interface RealtimeHandlers {
   onQuickMatchResolved?: (payload: QuickMatchResolvedPayload) => void;
   onGatheringMessageReceived?: (payload: GatheringMessageReceivedPayload) => void;
   onGatheringChatReceipt?: (payload: GatheringChatReceiptPayload) => void;
+  onStillPlayingCheck?: (payload: StillPlayingCheckPayload) => void;
   // After an automatic reconnect, so screens can catch up on what they missed
   onReconnected?: () => void;
 }
@@ -69,6 +71,7 @@ export async function startRealtime(handlers: RealtimeHandlers) {
   on('QuickMatchResolved', handlers.onQuickMatchResolved);
   on('GatheringMessageReceived', handlers.onGatheringMessageReceived);
   on('GatheringChatReceipt', handlers.onGatheringChatReceipt);
+  on('StillPlayingCheck', handlers.onStillPlayingCheck);
   if (handlers.onReconnected) {
     const onReconnected = handlers.onReconnected;
     connection.onreconnected(() => {
