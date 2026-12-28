@@ -431,6 +431,13 @@ export type GatheringsStackParamList = {
   CreateGathering: undefined;
   ReviewGathering: { gatheringId: string };
   GatheringChat: { gatheringId: string; title?: string };
+  // Tournaments live in the same Play tab
+  TournamentDetail: { tournamentId: string };
+  // tournamentId: editing an existing one; otherwise adding a new one
+  EditTournament: { tournamentId?: string } | undefined;
+  // Pin the real venue of a FIDE tournament (FIDE only gives the city)
+  SetTournamentVenue: { tournamentId: string };
+  Organizers: undefined;
 };
 
 export type ProfileStackParamList = {
@@ -443,6 +450,82 @@ export type SettingsStackParamList = {
   BlockList: undefined;
   About: undefined;
 };
+
+// ===== Tournaments =====
+// FIDE-rated ones are imported daily from FIDE; friendly ones are added by
+// people an admin allowed to. Only a list of events: no results or scores.
+export type TournamentSource = 'fide' | 'friendly';
+
+export interface Tournament {
+  id: string;
+  source: TournamentSource;
+  name: string;
+  city?: string | null;
+  countryName?: string | null;
+  venueName?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  // FIDE gives only the city, so the pin is the city centre
+  locationIsApproximate: boolean;
+  distanceKm?: number | null;
+  startsAt: string;
+  endsAt?: string | null;
+  timeControl?: string | null;
+  description?: string | null;
+  url?: string | null;
+  contact?: string | null;
+  // The organizer's own website (from FIDE's calendar)
+  website?: string | null;
+  createdByUsername?: string | null;
+  canEdit: boolean;
+  canSetVenue: boolean;
+}
+
+export interface SetTournamentVenueRequest {
+  venueName?: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface TournamentsResponse {
+  tournaments: Tournament[];
+}
+
+export interface TournamentPermissions {
+  isAdmin: boolean;
+  canAddTournaments: boolean;
+}
+
+export interface SaveTournamentRequest {
+  name: string;
+  venueName?: string;
+  address?: string;
+  city?: string;
+  latitude: number;
+  longitude: number;
+  startsAt: string;
+  endsAt?: string;
+  timeControl?: string;
+  description?: string;
+  url?: string;
+  contact?: string;
+}
+
+export interface Organizer {
+  id: string;
+  username: string;
+  fullName?: string | null;
+  email: string;
+  photoUrl?: string | null;
+  isAdmin: boolean;
+  canAddTournaments: boolean;
+}
+
+export interface OrganizersResponse {
+  users: Organizer[];
+}
 
 // State Management
 export interface AuthState {

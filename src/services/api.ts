@@ -21,6 +21,14 @@ import {
   NearbyUsersResponse,
   QuickMatch,
   QuickMatchesResponse,
+  Organizer,
+  OrganizersResponse,
+  SaveTournamentRequest,
+  SetTournamentVenueRequest,
+  Tournament,
+  TournamentPermissions,
+  TournamentSource,
+  TournamentsResponse,
 } from '@/types';
 import { USE_MOCK_DATA, isMockId, mockApi } from '@/mocks';
 import { useI18nStore, t } from '@/i18n';
@@ -325,6 +333,64 @@ class ApiClient {
 
   async cancelQuickMatch(id: string): Promise<void> {
     await this.instance.post(`/api/v1/quick-matches/${id}/cancel`, {});
+  }
+
+  // ===== TOURNAMENT ENDPOINTS =====
+
+  async getNearbyTournaments(
+    latitude: number,
+    longitude: number,
+    radiusKm: number,
+    source?: TournamentSource,
+  ): Promise<TournamentsResponse> {
+    const response = await this.instance.get('/api/v1/tournaments/nearby', {
+      params: { latitude, longitude, radiusKm, source },
+    });
+    return response.data;
+  }
+
+  async getTournament(tournamentId: string): Promise<Tournament> {
+    const response = await this.instance.get(`/api/v1/tournaments/${tournamentId}`);
+    return response.data;
+  }
+
+  async getTournamentPermissions(): Promise<TournamentPermissions> {
+    const response = await this.instance.get('/api/v1/tournaments/permissions');
+    return response.data;
+  }
+
+  async createTournament(data: SaveTournamentRequest): Promise<Tournament> {
+    const response = await this.instance.post('/api/v1/tournaments', data);
+    return response.data;
+  }
+
+  async updateTournament(tournamentId: string, data: SaveTournamentRequest): Promise<Tournament> {
+    const response = await this.instance.put(`/api/v1/tournaments/${tournamentId}`, data);
+    return response.data;
+  }
+
+  async setTournamentVenue(tournamentId: string, data: SetTournamentVenueRequest): Promise<Tournament> {
+    const response = await this.instance.put(`/api/v1/tournaments/${tournamentId}/venue`, data);
+    return response.data;
+  }
+
+  async deleteTournament(tournamentId: string): Promise<void> {
+    await this.instance.delete(`/api/v1/tournaments/${tournamentId}`);
+  }
+
+  // Admins only: without a search, everyone who can add tournaments
+  async getOrganizers(search?: string): Promise<OrganizersResponse> {
+    const response = await this.instance.get('/api/v1/tournaments/organizers', {
+      params: { search: search || undefined },
+    });
+    return response.data;
+  }
+
+  async setOrganizer(userId: string, canAddTournaments: boolean): Promise<Organizer> {
+    const response = await this.instance.put(`/api/v1/tournaments/organizers/${userId}`, {
+      canAddTournaments,
+    });
+    return response.data;
   }
 
   // ===== GATHERING ENDPOINTS =====
