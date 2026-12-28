@@ -28,6 +28,8 @@ declare module 'react-native-maps' {
     customMapStyle?: object[];
     userInterfaceStyle?: 'light' | 'dark';
     showsUserLocation?: boolean;
+    scrollEnabled?: boolean;
+    zoomEnabled?: boolean;
   }
 
   export interface MarkerProps extends ViewProps {

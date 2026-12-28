@@ -26,6 +26,7 @@ import {
   AppTabParamList,
   HomeStackParamList,
   GatheringsStackParamList,
+  TournamentsStackParamList,
   ProfileStackParamList,
   SettingsStackParamList,
   MemberJoinedPayload,
@@ -54,6 +55,12 @@ import CreateGatheringScreen from '@/screens/gatherings/CreateGatheringScreen';
 import ReviewGatheringScreen from '@/screens/gatherings/ReviewGatheringScreen';
 import GatheringChatScreen from '@/screens/gatherings/GatheringChatScreen';
 
+// Tournaments stack screens
+import TournamentsListScreen from '@/screens/tournaments/TournamentsListScreen';
+import TournamentDetailScreen from '@/screens/tournaments/TournamentDetailScreen';
+import EditTournamentScreen from '@/screens/tournaments/EditTournamentScreen';
+import OrganizersScreen from '@/screens/tournaments/OrganizersScreen';
+
 // Profile stack screens
 import ProfileScreen from '@/screens/profile/ProfileScreen';
 import EditProfileScreen from '@/screens/profile/EditProfileScreen';
@@ -68,6 +75,9 @@ const RadarScreen = requireVerifiedEmail(MapScreen, () => t('emailGate.radarTitl
 const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, () =>
   t('emailGate.gatheringsTitle'),
 );
+const TournamentsScreen = requireVerifiedEmail(TournamentsListScreen, () =>
+  t('emailGate.tournamentsTitle'),
+);
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 // Tab bar height above the home-indicator inset
@@ -78,6 +88,7 @@ const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppTabs = createBottomTabNavigator<AppTabParamList>();
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const GatheringsStack = createNativeStackNavigator<GatheringsStackParamList>();
+const TournamentsStack = createNativeStackNavigator<TournamentsStackParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 
@@ -110,6 +121,7 @@ const noHeader = { headerShown: false };
 const TAB_ICONS: Record<keyof AppTabParamList, string> = {
   HomeStack: 'radar',
   GatheringsStack: 'account-group',
+  TournamentsStack: 'trophy-outline',
   ProfileStack: 'account-circle-outline',
   SettingsStack: 'cog-outline',
 };
@@ -165,6 +177,27 @@ const GatheringsStackNavigator = () => (
       options={() => ({ headerTitle: t('nav.groupChat') })}
     />
   </GatheringsStack.Navigator>
+);
+
+const TournamentsStackNavigator = () => (
+  <TournamentsStack.Navigator screenOptions={screenOptions}>
+    <TournamentsStack.Screen name="TournamentsList" component={TournamentsScreen} options={noHeader} />
+    <TournamentsStack.Screen
+      name="TournamentDetail"
+      component={TournamentDetailScreen}
+      options={() => ({ headerTitle: t('nav.tournament') })}
+    />
+    <TournamentsStack.Screen
+      name="EditTournament"
+      component={EditTournamentScreen}
+      options={() => ({ headerTitle: t('nav.addTournament') })}
+    />
+    <TournamentsStack.Screen
+      name="Organizers"
+      component={OrganizersScreen}
+      options={() => ({ headerTitle: t('nav.organizers') })}
+    />
+  </TournamentsStack.Navigator>
 );
 
 const ProfileStackNavigator = () => (
@@ -479,6 +512,11 @@ const AppTabNavigator = () => {
             tabBarLabel: t('tabs.gatherings'),
             tabBarBadge: requestCount > 0 ? requestCount : undefined,
           }}
+        />
+        <AppTabs.Screen
+          name="TournamentsStack"
+          component={TournamentsStackNavigator}
+          options={{ tabBarLabel: t('tabs.tournaments') }}
         />
         <AppTabs.Screen
           name="ProfileStack"
