@@ -125,7 +125,7 @@ export default function TournamentDetailScreen({ route, navigation }: Props) {
       {point && (
         <Button title={t('tournaments.openMaps')} icon="directions" variant="outline" onPress={openMaps} style={styles.button} />
       )}
-      {tournament.canSetVenue && (
+      {tournament.canSetVenue && !tournament.canEdit && (
         <Button
           title={tournament.locationIsApproximate ? t('tournaments.setVenue') : t('tournaments.changeVenue')}
           icon="map-marker-check-outline"

@@ -511,6 +511,8 @@ export interface SaveTournamentRequest {
   description?: string;
   url?: string;
   contact?: string;
+  // Set when adding a FIDE-rated tournament from its ratings.fide.com page
+  fideEventId?: string;
 }
 
 export interface Organizer {
