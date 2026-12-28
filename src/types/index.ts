@@ -414,7 +414,6 @@ export type AuthStackParamList = {
 export type AppTabParamList = {
   HomeStack: undefined;
   GatheringsStack: NavigatorScreenParams<GatheringsStackParamList> | undefined;
-  TournamentsStack: NavigatorScreenParams<TournamentsStackParamList> | undefined;
   ProfileStack: undefined;
   SettingsStack: undefined;
 };
@@ -432,13 +431,12 @@ export type GatheringsStackParamList = {
   CreateGathering: undefined;
   ReviewGathering: { gatheringId: string };
   GatheringChat: { gatheringId: string; title?: string };
-};
-
-export type TournamentsStackParamList = {
-  TournamentsList: undefined;
+  // Tournaments live in the same Play tab
   TournamentDetail: { tournamentId: string };
   // tournamentId: editing an existing one; otherwise adding a new one
   EditTournament: { tournamentId?: string } | undefined;
+  // Pin the real venue of a FIDE tournament (FIDE only gives the city)
+  SetTournamentVenue: { tournamentId: string };
   Organizers: undefined;
 };
 
@@ -477,8 +475,18 @@ export interface Tournament {
   description?: string | null;
   url?: string | null;
   contact?: string | null;
+  // The organizer's own website (from FIDE's calendar)
+  website?: string | null;
   createdByUsername?: string | null;
   canEdit: boolean;
+  canSetVenue: boolean;
+}
+
+export interface SetTournamentVenueRequest {
+  venueName?: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface TournamentsResponse {

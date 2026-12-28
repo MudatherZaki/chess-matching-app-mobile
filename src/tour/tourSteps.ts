@@ -30,7 +30,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'beacon', icon: 'access-point', tab: 'HomeStack' },
   { id: 'quickMatch', icon: 'lightning-bolt', tab: 'HomeStack' },
   { id: 'gatherings', icon: 'account-group', tab: 'GatheringsStack' },
-  { id: 'tournaments', icon: 'trophy-outline', tab: 'TournamentsStack' },
+  { id: 'tournaments', icon: 'trophy-outline', tab: 'GatheringsStack' },
   { id: 'profile', icon: 'account-circle-outline', tab: 'ProfileStack' },
   { id: 'settings', icon: 'cog-outline', tab: 'SettingsStack' },
   { id: 'safety', icon: 'shield-check-outline' },
@@ -40,7 +40,6 @@ export const TOUR_STEPS: TourStep[] = [
 export const TAB_ORDER: (keyof AppTabParamList)[] = [
   'HomeStack',
   'GatheringsStack',
-  'TournamentsStack',
   'ProfileStack',
   'SettingsStack',
 ];

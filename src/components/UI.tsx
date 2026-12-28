@@ -160,6 +160,9 @@ export function SegmentedControl<T extends string>({
               />
             )}
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[
                 mono ? styles.segmentTextMono : styles.segmentText,
                 active && styles.segmentTextActive,

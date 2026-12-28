@@ -53,8 +53,7 @@ const en = {
   },
   tabs: {
     radar: 'RADAR',
-    gatherings: 'GATHERINGS',
-    tournaments: 'EVENTS',
+    gatherings: 'PLAY',
     profile: 'PROFILE',
     settings: 'SETTINGS',
   },
@@ -69,6 +68,7 @@ const en = {
     tournament: 'Tournament',
     addTournament: 'Add a Tournament',
     organizers: 'Tournament Organizers',
+    tournamentVenue: 'Exact Venue',
   },
   chat: {
     row: 'Group chat',
@@ -154,8 +154,7 @@ const en = {
     body: 'Confirm your email first. We sent you a 6-digit code when you signed up.',
     enterCode: 'Enter Code',
     radarTitle: 'See players near you',
-    gatheringsTitle: 'Join gatherings near you',
-    tournamentsTitle: 'Find tournaments near you',
+    gatheringsTitle: 'Join gatherings and find tournaments near you',
   },
   radar: {
     radar: 'Radar',
@@ -324,7 +323,8 @@ const en = {
     requested: 'Requested',
   },
   gatherings: {
-    title: 'Gatherings',
+    title: 'Play',
+    tabTournaments: 'Tournaments',
     tabNearby: 'Nearby',
     tabMine: 'Mine',
     tabRequests: 'Requests',
@@ -496,12 +496,12 @@ const en = {
     quickMatchTitle: 'Quick match',
     quickMatchBody:
       'Tap Play on someone in the list to ask for a game. They have 2 minutes to accept, and then you meet at their spot.',
-    gatheringsTitle: 'Gatherings',
+    gatheringsTitle: 'Play: gatherings',
     gatheringsBody:
-      'Gatherings are meetups anyone nearby can join. Host your own or ask to join one, and any member can let you in. Each one shows how many players and boards it has, so bring a board if you can.',
-    tournamentsTitle: 'Tournaments nearby',
+      'In the Play tab, gatherings are meetups anyone nearby can join. Host your own or ask to join one, and any member can let you in. Each one shows how many players and boards it has, so bring a board if you can.',
+    tournamentsTitle: 'Play: tournaments',
     tournamentsBody:
-      'Find chess tournaments near you: FIDE-rated ones, updated daily from FIDE, and friendly ones added by local organizers. Tap one for the dates, the place and how to sign up.',
+      'The Tournaments section of the Play tab lists chess tournaments near you: FIDE-rated ones, updated daily from FIDE, and friendly ones added by local organizers. Tap one for the dates, the place and how to sign up.',
     profileTitle: 'Your profile',
     profileBody:
       'Add a photo and import your chess.com or Lichess ratings so people know what to expect. After a gathering you rate how people behaved, never how they played.',
@@ -517,7 +517,6 @@ const en = {
     counter: '{{current}} of {{total}}',
   },
   tournaments: {
-    title: 'TOURNAMENTS',
     filterAll: 'All',
     filterFide: 'FIDE',
     filterFriendly: 'Friendly',
@@ -539,6 +538,11 @@ const en = {
     openMaps: 'Open in maps',
     openFide: 'See it on FIDE',
     openLink: 'More info and sign-up',
+    openWebsite: "Organizer's website",
+    setVenue: 'Set the exact venue',
+    changeVenue: 'Change the venue',
+    venueHint: 'FIDE only gives the city. Put the pin on the real venue so players can find it. The daily FIDE update will keep your pin.',
+    venueSaved: 'Venue saved',
     edit: 'Edit',
     delete: 'Delete',
     deleteTitle: 'Delete this tournament?',

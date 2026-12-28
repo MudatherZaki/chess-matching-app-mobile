@@ -1,13 +1,12 @@
-import React, { useCallback, useState } from 'react';
+import React, { ReactNode, useCallback, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { TournamentsStackParamList } from '@/types';
+import { GatheringsStackParamList } from '@/types';
 import { useLocationStore } from '@/store/locationStore';
 import { TournamentFilter, useTournamentStore } from '@/store/tournamentStore';
 import {
-  AppHeader,
   Button,
   EmptyState,
   RadiusPicker,
@@ -19,9 +18,18 @@ import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocati
 import { formatKm } from '@/utils/radius';
 import { t } from '@/i18n';
 
-type Props = NativeStackScreenProps<TournamentsStackParamList, 'TournamentsList'>;
-
-export default function TournamentsListScreen({ navigation }: Props) {
+/**
+ * The Tournaments section of the Play tab: upcoming FIDE and friendly
+ * tournaments near you. `header` is the tab's own section switcher, shown
+ * above the list.
+ */
+export default function TournamentsPane({
+  header: tabHeader,
+  navigation,
+}: {
+  header: ReactNode;
+  navigation: NativeStackNavigationProp<GatheringsStackParamList, 'GatheringsList'>;
+}) {
   const {
     nearby,
     filter,
@@ -65,6 +73,7 @@ export default function TournamentsListScreen({ navigation }: Props) {
 
   const header = (
     <>
+      {tabHeader}
       <SegmentedControl
         options={[
           { value: 'all' as TournamentFilter, label: t('tournaments.filterAll') },
@@ -73,7 +82,7 @@ export default function TournamentsListScreen({ navigation }: Props) {
         ]}
         value={filter}
         onChange={setFilter}
-        style={styles.tabs}
+        style={styles.filters}
       />
       <TouchableOpacity style={styles.radius} onPress={() => setPickingRadius(true)} activeOpacity={0.8}>
         <Icon name="map-marker-radius-outline" size={18} color={colors.primary} />
@@ -103,7 +112,6 @@ export default function TournamentsListScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle={t('tournaments.title')} />
       <FlatList
         contentContainerStyle={styles.container}
         data={nearby}
@@ -139,7 +147,7 @@ export default function TournamentsListScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  tabs: { marginBottom: spacing.md },
+  filters: { marginBottom: spacing.md },
   radius: {
     flexDirection: 'row',
     alignItems: 'center',

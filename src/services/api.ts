@@ -24,6 +24,7 @@ import {
   Organizer,
   OrganizersResponse,
   SaveTournamentRequest,
+  SetTournamentVenueRequest,
   Tournament,
   TournamentPermissions,
   TournamentSource,
@@ -365,6 +366,11 @@ class ApiClient {
 
   async updateTournament(tournamentId: string, data: SaveTournamentRequest): Promise<Tournament> {
     const response = await this.instance.put(`/api/v1/tournaments/${tournamentId}`, data);
+    return response.data;
+  }
+
+  async setTournamentVenue(tournamentId: string, data: SetTournamentVenueRequest): Promise<Tournament> {
+    const response = await this.instance.put(`/api/v1/tournaments/${tournamentId}/venue`, data);
     return response.data;
   }
 

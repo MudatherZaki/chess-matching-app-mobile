@@ -8,7 +8,7 @@ jest.mock('@services/api', () => ({
   errorMessage: (_error: any, fallback: string) => fallback,
 }));
 
-const { apiClient } = require('@services/api');
+const { apiClient: api } = require('@services/api');
 const { useTournamentStore, formatTournamentDates } = require('../tournamentStore');
 
 describe('tournamentStore', () => {
@@ -17,14 +17,14 @@ describe('tournamentStore', () => {
     useTournamentStore.getState().setRadius(300);
     await useTournamentStore.getState().fetchNearby(30, 31);
 
-    expect(apiClient.getNearbyTournaments).toHaveBeenCalledWith(30, 31, 300, 'fide');
+    expect(api.getNearbyTournaments).toHaveBeenCalledWith(30, 31, 300, 'fide');
     expect(useTournamentStore.getState().nearby).toHaveLength(1);
   });
 
   it('sends no source for "all"', async () => {
     useTournamentStore.getState().setFilter('all');
     await useTournamentStore.getState().fetchNearby(30, 31);
-    expect(apiClient.getNearbyTournaments).toHaveBeenLastCalledWith(30, 31, 300, undefined);
+    expect(api.getNearbyTournaments).toHaveBeenLastCalledWith(30, 31, 300, undefined);
   });
 
   it('loads permissions', async () => {
