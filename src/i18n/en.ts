@@ -536,6 +536,7 @@ const en = {
     addedBy: 'Added by @{{name}}',
     approximateHint: 'FIDE only lists the city, so this is the city centre. Check the venue on FIDE\'s page.',
     openMaps: 'Open in maps',
+    openChessResults: 'See it on Chess-Results',
     openFide: 'See it on FIDE',
     openLink: 'More info and sign-up',
     openWebsite: "Organizer's website",

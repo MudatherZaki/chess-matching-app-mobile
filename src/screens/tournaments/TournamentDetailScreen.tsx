@@ -145,7 +145,13 @@ export default function TournamentDetailScreen({ route, navigation }: Props) {
       ) : null}
       {tournament.url ? (
         <Button
-          title={tournament.source === 'fide' ? t('tournaments.openFide') : t('tournaments.openLink')}
+          title={
+            /chess-results\.com/i.test(tournament.url)
+              ? t('tournaments.openChessResults')
+              : /fide\.com/i.test(tournament.url)
+                ? t('tournaments.openFide')
+                : t('tournaments.openLink')
+          }
           icon="open-in-new"
           onPress={() => Linking.openURL(tournament.url!).catch(() => {})}
           style={styles.button}

@@ -596,6 +596,7 @@ const ar: Translations = {
     addedBy: 'أضافها @{{name}}',
     approximateHint: 'تذكر FIDE المدينة فقط، لذا هذا وسط المدينة. راجع المكان في صفحة FIDE.',
     openMaps: 'افتح في الخرائط',
+    openChessResults: 'اعرضها على Chess-Results',
     openFide: 'اعرضها على FIDE',
     openLink: 'تفاصيل أكثر والتسجيل',
     openWebsite: 'موقع المنظم',
