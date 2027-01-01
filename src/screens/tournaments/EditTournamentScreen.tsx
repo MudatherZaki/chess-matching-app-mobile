@@ -11,6 +11,7 @@ import { Button, Chip, Input, LoadingSpinner, SectionHeader } from '@/components
 import { colors, radius, spacing, typography } from '@/theme';
 import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocation';
 import { timeUtils } from '@/utils';
+import { cityCentre, fetchFideEvent, fideEventCode, fideEventUrl, fullCityName } from '@/utils/fideLink';
 import { flipIcon, t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
 
@@ -45,6 +46,9 @@ export default function EditTournamentScreen({ route, navigation }: Props) {
   const [description, setDescription] = useState('');
   const [url, setUrl] = useState('');
   const [contact, setContact] = useState('');
+  const [fideLink, setFideLink] = useState('');
+  const [fideCode, setFideCode] = useState<string | null>(null);
+  const [readingFide, setReadingFide] = useState(false);
 
   useEffect(() => {
     if (tournamentId) {
@@ -84,6 +88,47 @@ export default function EditTournamentScreen({ route, navigation }: Props) {
     })();
   }, [tournamentId, navigation]);
 
+  // Our server can't reach FIDE's site, so the phone reads the page itself
+  const fillFromFide = async () => {
+    const code = fideEventCode(fideLink);
+    if (!code) {
+      showAlert(t('tournaments.fideLinkFailedTitle'), t('tournaments.fideLinkBad'), undefined, { icon: 'link-off' });
+      return;
+    }
+    setReadingFide(true);
+    try {
+      const event = await fetchFideEvent(code);
+      if (!event) throw new Error('No tournament on that page');
+      setFideCode(code);
+      if (event.name) setName(event.name);
+      if (event.city) {
+        setCity(fullCityName(event.city));
+        const centre = cityCentre(event.city);
+        if (centre) setPin(centre);
+      }
+      if (event.startDate) {
+        const [y, m, d] = event.startDate.split('-').map(Number);
+        const start = new Date(y, m - 1, d, 10, 0, 0, 0);
+        setStartsAt(start);
+        if (event.endDate) {
+          const [ey, em, ed] = event.endDate.split('-').map(Number);
+          const span = Math.round((new Date(ey, em - 1, ed, 10).getTime() - start.getTime()) / DAY_MS);
+          setDays(Math.max(1, span + 1));
+        } else {
+          setDays(1);
+        }
+      }
+      if (event.timeControl) setTimeControl(event.timeControl);
+      setUrl(fideEventUrl(code));
+    } catch {
+      showError(t('tournaments.fideLinkFailedTitle'), t('tournaments.fideLinkFailedBody'));
+    } finally {
+      setReadingFide(false);
+    }
+  };
+
+  const lengthOptions = LENGTH_OPTIONS.includes(days) ? LENGTH_OPTIONS : [...LENGTH_OPTIONS, days].sort((a, b) => a - b);
+
   const shift = (ms: number) => setStartsAt(d => new Date(d.getTime() + ms));
   const endsAt = days > 1 ? new Date(startsAt.getTime() + (days - 1) * DAY_MS) : null;
 
@@ -107,6 +152,7 @@ export default function EditTournamentScreen({ route, navigation }: Props) {
       description: description.trim() || undefined,
       url: url.trim() ? (/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`) : undefined,
       contact: contact.trim() || undefined,
+      fideEventId: !tournamentId && fideCode ? fideCode : undefined,
     };
     setSaving(true);
     try {
@@ -126,6 +172,47 @@ export default function EditTournamentScreen({ route, navigation }: Props) {
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      {!tournamentId && (
+        <View style={styles.fideBox}>
+          <SectionHeader title={t('tournaments.fideLinkTitle')} icon="link-variant" />
+          {fideCode ? (
+            <>
+              <Text style={styles.hint}>{t('tournaments.fideLinkFilled', { code: fideCode })}</Text>
+              <Button
+                title={t('tournaments.fideLinkClear')}
+                variant="outline"
+                size="sm"
+                onPress={() => {
+                  setFideCode(null);
+                  setFideLink('');
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <Text style={styles.hint}>{t('tournaments.fideLinkHint')}</Text>
+              <Input
+                placeholder="https://ratings.fide.com/tournament_information.phtml?event=…"
+                value={fideLink}
+                onChangeText={setFideLink}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                maxLength={500}
+              />
+              <Button
+                title={t('tournaments.fideLinkRead')}
+                icon="download"
+                variant="outline"
+                size="sm"
+                loading={readingFide}
+                disabled={!fideLink.trim()}
+                onPress={fillFromFide}
+              />
+            </>
+          )}
+        </View>
+      )}
       <Input
         label={t('tournaments.name')}
         icon="emoji-events"
@@ -172,7 +259,7 @@ export default function EditTournamentScreen({ route, navigation }: Props) {
 
       <SectionHeader title={t('tournaments.length')} icon="timer-sand" />
       <View style={styles.chips}>
-        {LENGTH_OPTIONS.map(d => (
+        {lengthOptions.map(d => (
           <Chip key={d} label={t('tournaments.days', { count: d })} active={days === d} onPress={() => setDays(d)} />
         ))}
       </View>
@@ -274,4 +361,12 @@ const styles = StyleSheet.create({
   stepButton: { padding: spacing.md },
   stepLabel: { ...typography.bodyBold, color: colors.textPrimary },
   multiline: { minHeight: 90, textAlignVertical: 'top' },
+  fideBox: {
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
+  },
 });
