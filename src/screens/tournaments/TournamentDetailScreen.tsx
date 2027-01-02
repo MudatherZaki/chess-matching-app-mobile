@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Circle, Marker, PROVIDER_DEFAULT } from 'react-native-maps';
-import { Tournament, GatheringsStackParamList } from '@/types';
+import { Tournament, TournamentsStackParamList } from '@/types';
 import { apiClient, errorMessage } from '@services/api';
 import { formatTournamentDates, useTournamentStore } from '@/store/tournamentStore';
 import { Button, Card, EmptyState, LoadingSpinner, SafetyNote, Tag, sourceTag } from '@/components';
@@ -12,7 +12,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
 
-type Props = NativeStackScreenProps<GatheringsStackParamList, 'TournamentDetail'>;
+type Props = NativeStackScreenProps<TournamentsStackParamList, 'TournamentDetail'>;
 
 export default function TournamentDetailScreen({ route, navigation }: Props) {
   const { tournamentId } = route.params;

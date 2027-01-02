@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { GatheringsStackParamList } from '@/types';
+import { TournamentsStackParamList } from '@/types';
 import { apiClient, errorMessage } from '@services/api';
 import { Button, Input, LoadingSpinner, SectionHeader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
 
-type Props = NativeStackScreenProps<GatheringsStackParamList, 'SetTournamentVenue'>;
+type Props = NativeStackScreenProps<TournamentsStackParamList, 'SetTournamentVenue'>;
 
 /** For organizers: pin the real venue of a FIDE tournament, which FIDE lists only by city. */
 export default function SetTournamentVenueScreen({ route, navigation }: Props) {

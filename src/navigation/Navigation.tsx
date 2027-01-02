@@ -24,10 +24,9 @@ import {
   RootStackParamList,
   AuthStackParamList,
   AppTabParamList,
-  HomeStackParamList,
-  GatheringsStackParamList,
-  ProfileStackParamList,
-  SettingsStackParamList,
+  PlayStackParamList,
+  TournamentsStackParamList,
+  AccountScreensParamList,
   MemberJoinedPayload,
   QuickMatch,
 } from '@/types';
@@ -42,37 +41,35 @@ import RegisterScreen from '@/screens/auth/RegisterScreen';
 import VerifyEmailScreen from '@/screens/auth/VerifyEmailScreen';
 import { requireVerifiedEmail } from '@/components/EmailGate';
 
-// Home stack screens
-import MapScreen from '@/screens/home/MapScreen';
+// Play tab screens
+import PlayScreen from '@/screens/play/PlayScreen';
 import UserProfileScreen from '@/screens/home/UserProfileScreen';
 import SetAvailabilityScreen from '@/screens/home/SetAvailabilityScreen';
 
-// Gatherings stack screens
-import GatheringsListScreen from '@/screens/gatherings/GatheringsListScreen';
 import GatheringDetailScreen from '@/screens/gatherings/GatheringDetailScreen';
 import CreateGatheringScreen from '@/screens/gatherings/CreateGatheringScreen';
 import ReviewGatheringScreen from '@/screens/gatherings/ReviewGatheringScreen';
 import GatheringChatScreen from '@/screens/gatherings/GatheringChatScreen';
 
-// Tournaments stack screens
+// Tournaments tab screens
+import TournamentsScreen from '@/screens/tournaments/TournamentsScreen';
 import TournamentDetailScreen from '@/screens/tournaments/TournamentDetailScreen';
 import EditTournamentScreen from '@/screens/tournaments/EditTournamentScreen';
 import OrganizersScreen from '@/screens/tournaments/OrganizersScreen';
 import SetTournamentVenueScreen from '@/screens/tournaments/SetTournamentVenueScreen';
 
-// Profile stack screens
+// Profile and settings, reachable from both tabs
 import ProfileScreen from '@/screens/profile/ProfileScreen';
 import EditProfileScreen from '@/screens/profile/EditProfileScreen';
 
-// Settings stack screens
 import SettingsScreen from '@/screens/settings/SettingsScreen';
 import BlockListScreen from '@/screens/settings/BlockListScreen';
 import AboutScreen from '@/screens/settings/AboutScreen';
 
 // Meeting people needs a confirmed email; these show a "confirm first" card until then
-const RadarScreen = requireVerifiedEmail(MapScreen, () => t('emailGate.radarTitle'));
-const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, () =>
-  t('emailGate.gatheringsTitle'),
+const PlayHome = requireVerifiedEmail(PlayScreen, () => t('emailGate.playTitle'));
+const TournamentsHome = requireVerifiedEmail(TournamentsScreen, () =>
+  t('emailGate.tournamentsTitle'),
 );
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -83,10 +80,9 @@ const TAB_BAR_HEIGHT = 68;
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppTabs = createBottomTabNavigator<AppTabParamList>();
-const HomeStack = createNativeStackNavigator<HomeStackParamList>();
-const GatheringsStack = createNativeStackNavigator<GatheringsStackParamList>();
-const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
-const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
+const PlayStack = createNativeStackNavigator<PlayStackParamList>();
+const TournamentsStack = createNativeStackNavigator<TournamentsStackParamList>();
+const AccountScreens = createNativeStackNavigator<AccountScreensParamList>();
 
 const navTheme: Theme = {
   ...DarkTheme,
@@ -115,10 +111,8 @@ const screenOptions = {
 const noHeader = { headerShown: false };
 
 const TAB_ICONS: Record<keyof AppTabParamList, string> = {
-  HomeStack: 'radar',
-  GatheringsStack: 'account-group',
-  ProfileStack: 'account-circle-outline',
-  SettingsStack: 'cog-outline',
+  PlayStack: 'chess-knight',
+  TournamentsStack: 'trophy-outline',
 };
 
 const AuthStackNavigator = () => (
@@ -128,98 +122,85 @@ const AuthStackNavigator = () => (
   </AuthStack.Navigator>
 );
 
-const HomeStackNavigator = () => (
-  <HomeStack.Navigator screenOptions={screenOptions}>
-    <HomeStack.Screen name="Map" component={RadarScreen} options={noHeader} />
-    <HomeStack.Screen
-      name="UserProfile"
-      component={UserProfileScreen}
-      options={() => ({ headerTitle: t('nav.playerProfile') })}
-    />
-    <HomeStack.Screen
-      name="SetAvailability"
-      component={SetAvailabilityScreen}
-      options={noHeader}
-    />
-  </HomeStack.Navigator>
-);
-
-const GatheringsStackNavigator = () => (
-  <GatheringsStack.Navigator screenOptions={screenOptions}>
-    <GatheringsStack.Screen
-      name="GatheringsList"
-      component={GatheringsScreen}
-      options={noHeader}
-    />
-    <GatheringsStack.Screen
-      name="GatheringDetail"
-      component={GatheringDetailScreen}
-      options={() => ({ headerTitle: t('nav.gathering') })}
-    />
-    <GatheringsStack.Screen
-      name="CreateGathering"
-      component={CreateGatheringScreen}
-      options={() => ({ headerTitle: t('nav.hostGathering') })}
-    />
-    <GatheringsStack.Screen
-      name="ReviewGathering"
-      component={ReviewGatheringScreen}
-      options={() => ({ headerTitle: t('nav.howDidItGo') })}
-    />
-    <GatheringsStack.Screen
-      name="GatheringChat"
-      component={GatheringChatScreen}
-      options={() => ({ headerTitle: t('nav.groupChat') })}
-    />
-    <GatheringsStack.Screen
-      name="TournamentDetail"
-      component={TournamentDetailScreen}
-      options={() => ({ headerTitle: t('nav.tournament') })}
-    />
-    <GatheringsStack.Screen
-      name="EditTournament"
-      component={EditTournamentScreen}
-      options={() => ({ headerTitle: t('nav.addTournament') })}
-    />
-    <GatheringsStack.Screen
-      name="SetTournamentVenue"
-      component={SetTournamentVenueScreen}
-      options={() => ({ headerTitle: t('nav.tournamentVenue') })}
-    />
-    <GatheringsStack.Screen
-      name="Organizers"
-      component={OrganizersScreen}
-      options={() => ({ headerTitle: t('nav.organizers') })}
-    />
-  </GatheringsStack.Navigator>
-);
-
-
-const ProfileStackNavigator = () => (
-  <ProfileStack.Navigator screenOptions={screenOptions}>
-    <ProfileStack.Screen name="Profile" component={ProfileScreen} options={noHeader} />
-    <ProfileStack.Screen
+// Your profile and the settings open on top of whichever tab you're in, so
+// both stacks carry them (the header picture leads here)
+// (every navigator's Screen is the same config element, so one set serves both)
+const accountScreens = () => (
+  <>
+    <AccountScreens.Screen name="Profile" component={ProfileScreen} options={noHeader} />
+    <AccountScreens.Screen
       name="EditProfile"
       component={EditProfileScreen}
       options={() => ({ headerTitle: t('nav.editProfile') })}
     />
-  </ProfileStack.Navigator>
-);
-
-const SettingsStackNavigator = () => (
-  <SettingsStack.Navigator screenOptions={screenOptions}>
-    <SettingsStack.Screen
-      name="Settings"
-      component={SettingsScreen}
-      options={noHeader}
-    />
-    <SettingsStack.Screen
+    <AccountScreens.Screen name="Settings" component={SettingsScreen} options={noHeader} />
+    <AccountScreens.Screen
       name="BlockList"
       component={BlockListScreen}
       options={() => ({ headerTitle: t('nav.blockedPlayers') })}
     />
-    <SettingsStack.Screen name="About" component={AboutScreen} options={{ headerTitle: 'About' }} />
-  </SettingsStack.Navigator>
+    <AccountScreens.Screen name="About" component={AboutScreen} options={{ headerTitle: 'About' }} />
+  </>
+);
+
+const PlayStackNavigator = () => (
+  <PlayStack.Navigator screenOptions={screenOptions}>
+    <PlayStack.Screen name="Play" component={PlayHome} options={noHeader} />
+    <PlayStack.Screen
+      name="UserProfile"
+      component={UserProfileScreen}
+      options={() => ({ headerTitle: t('nav.playerProfile') })}
+    />
+    <PlayStack.Screen name="SetAvailability" component={SetAvailabilityScreen} options={noHeader} />
+    <PlayStack.Screen
+      name="GatheringDetail"
+      component={GatheringDetailScreen}
+      options={() => ({ headerTitle: t('nav.gathering') })}
+    />
+    <PlayStack.Screen
+      name="CreateGathering"
+      component={CreateGatheringScreen}
+      options={() => ({ headerTitle: t('nav.hostGathering') })}
+    />
+    <PlayStack.Screen
+      name="ReviewGathering"
+      component={ReviewGatheringScreen}
+      options={() => ({ headerTitle: t('nav.howDidItGo') })}
+    />
+    <PlayStack.Screen
+      name="GatheringChat"
+      component={GatheringChatScreen}
+      options={() => ({ headerTitle: t('nav.groupChat') })}
+    />
+    {accountScreens()}
+  </PlayStack.Navigator>
+);
+
+const TournamentsStackNavigator = () => (
+  <TournamentsStack.Navigator screenOptions={screenOptions}>
+    <TournamentsStack.Screen name="Tournaments" component={TournamentsHome} options={noHeader} />
+    <TournamentsStack.Screen
+      name="TournamentDetail"
+      component={TournamentDetailScreen}
+      options={() => ({ headerTitle: t('nav.tournament') })}
+    />
+    <TournamentsStack.Screen
+      name="EditTournament"
+      component={EditTournamentScreen}
+      options={() => ({ headerTitle: t('nav.addTournament') })}
+    />
+    <TournamentsStack.Screen
+      name="SetTournamentVenue"
+      component={SetTournamentVenueScreen}
+      options={() => ({ headerTitle: t('nav.tournamentVenue') })}
+    />
+    <TournamentsStack.Screen
+      name="Organizers"
+      component={OrganizersScreen}
+      options={() => ({ headerTitle: t('nav.organizers') })}
+    />
+    {accountScreens()}
+  </TournamentsStack.Navigator>
 );
 
 const AppTabNavigator = () => {
@@ -243,7 +224,7 @@ const AppTabNavigator = () => {
   const dismissJoined = useCallback(() => setJoined(null), []);
   const openGathering = useCallback((gatheringId: string) => {
     navigationRef.navigate('App', {
-      screen: 'GatheringsStack',
+      screen: 'PlayStack',
       params: { screen: 'GatheringDetail', params: { gatheringId }, initial: false },
     });
   }, []);
@@ -267,7 +248,10 @@ const AppTabNavigator = () => {
       if (data.type === 'quick_match_request') {
         // The incoming prompt shows over the Radar once it's loaded
         fetchQuickMatches().catch(() => {});
-        navigationRef.navigate('App', { screen: 'HomeStack' });
+        navigationRef.navigate('App', {
+          screen: 'PlayStack',
+          params: { screen: 'Play', params: { section: 'nearby' } },
+        });
         return;
       }
       if (!gatheringId) return;
@@ -275,7 +259,7 @@ const AppTabNavigator = () => {
       fetchRequests().catch(() => {});
       if (data.type === 'chat_message') {
         navigationRef.navigate('App', {
-          screen: 'GatheringsStack',
+          screen: 'PlayStack',
           params: { screen: 'GatheringChat', params: { gatheringId }, initial: false },
         });
       } else {
@@ -327,7 +311,7 @@ const AppTabNavigator = () => {
   }, []);
 
   // Load join requests up front so the Gatherings badge is accurate, then keep
-  // it current over the live connection. GatheringsListScreen retries and
+  // it current over the live connection. the Play screen retries and
   // surfaces errors when opened; here we just make sure failures are logged.
   useEffect(() => {
     // Gatherings answer 403 until the email is confirmed
@@ -496,27 +480,17 @@ const AppTabNavigator = () => {
           },
         })}>
         <AppTabs.Screen
-          name="HomeStack"
-          component={HomeStackNavigator}
-          options={{ tabBarLabel: t('tabs.radar') }}
-        />
-        <AppTabs.Screen
-          name="GatheringsStack"
-          component={GatheringsStackNavigator}
+          name="PlayStack"
+          component={PlayStackNavigator}
           options={{
-            tabBarLabel: t('tabs.gatherings'),
+            tabBarLabel: t('tabs.play'),
             tabBarBadge: requestCount > 0 ? requestCount : undefined,
           }}
         />
         <AppTabs.Screen
-          name="ProfileStack"
-          component={ProfileStackNavigator}
-          options={{ tabBarLabel: t('tabs.profile') }}
-        />
-        <AppTabs.Screen
-          name="SettingsStack"
-          component={SettingsStackNavigator}
-          options={{ tabBarLabel: t('tabs.settings') }}
+          name="TournamentsStack"
+          component={TournamentsStackNavigator}
+          options={{ tabBarLabel: t('tabs.tournaments') }}
         />
       </AppTabs.Navigator>
       <JoinedBanner joined={joined} onPress={openGathering} onDismiss={dismissJoined} />

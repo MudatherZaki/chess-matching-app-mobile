@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SaveTournamentRequest, GatheringsStackParamList } from '@/types';
+import { SaveTournamentRequest, TournamentsStackParamList } from '@/types';
 import { apiClient, errorMessage } from '@services/api';
 import { useLocationStore } from '@/store/locationStore';
 import { formatTournamentDates } from '@/store/tournamentStore';
@@ -15,7 +15,7 @@ import { cityCentre, fetchFideEvent, fideEventCode, fideEventUrl, fullCityName }
 import { flipIcon, t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
 
-type Props = NativeStackScreenProps<GatheringsStackParamList, 'EditTournament'>;
+type Props = NativeStackScreenProps<TournamentsStackParamList, 'EditTournament'>;
 
 const DAY_MS = 24 * 3_600_000;
 const LENGTH_OPTIONS = [1, 2, 3, 7];

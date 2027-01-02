@@ -29,21 +29,17 @@ export const tourBodyKey = (step: TourStep) => `tour.${step.id}Body`;
 
 export const TOUR_STEPS: TourStep[] = [
   { id: 'welcome', icon: 'chess-knight' },
-  { id: 'radar', icon: 'radar', tab: 'HomeStack', target: 'radar.radius' },
-  { id: 'beacon', icon: 'access-point', tab: 'HomeStack', target: 'radar.beacon' },
-  { id: 'quickMatch', icon: 'lightning-bolt', tab: 'HomeStack', target: 'radar.play' },
-  { id: 'gatherings', icon: 'account-group', tab: 'GatheringsStack', target: 'gatherings.host' },
-  // No button of its own: rings the Play tab, where the Tournaments section is
-  { id: 'tournaments', icon: 'trophy-outline', tab: 'GatheringsStack' },
-  { id: 'profile', icon: 'account-circle-outline', tab: 'ProfileStack', target: 'profile.card' },
-  { id: 'settings', icon: 'cog-outline', tab: 'SettingsStack', target: 'settings.tour' },
+  { id: 'radar', icon: 'radar', tab: 'PlayStack', target: 'radar.radius' },
+  { id: 'beacon', icon: 'access-point', tab: 'PlayStack', target: 'radar.beacon' },
+  { id: 'quickMatch', icon: 'lightning-bolt', tab: 'PlayStack', target: 'radar.play' },
+  { id: 'gatherings', icon: 'account-group', tab: 'PlayStack', target: 'play.sections' },
+  // No button of its own: rings the Tournaments tab
+  { id: 'tournaments', icon: 'trophy-outline', tab: 'TournamentsStack' },
+  // Profile and Settings open from your picture at the top
+  { id: 'profile', icon: 'account-circle-outline', tab: 'PlayStack', target: 'header.profile' },
+  { id: 'settings', icon: 'cog-outline', tab: 'PlayStack', target: 'header.profile' },
   { id: 'safety', icon: 'shield-check-outline' },
 ];
 
 // Order of the tabs in the bar, used to place the highlight
-export const TAB_ORDER: (keyof AppTabParamList)[] = [
-  'HomeStack',
-  'GatheringsStack',
-  'ProfileStack',
-  'SettingsStack',
-];
+export const TAB_ORDER: (keyof AppTabParamList)[] = ['PlayStack', 'TournamentsStack'];
