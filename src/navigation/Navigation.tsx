@@ -310,8 +310,8 @@ const AppTabNavigator = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Load join requests up front so the Gatherings badge is accurate, then keep
-  // it current over the live connection. the Play screen retries and
+  // Load join requests up front so the Play tab's badge is accurate, then keep
+  // it current over the live connection. The Play screen retries and
   // surfaces errors when opened; here we just make sure failures are logged.
   useEffect(() => {
     // Gatherings answer 403 until the email is confirmed
