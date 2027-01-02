@@ -34,7 +34,7 @@ describe('AppTour', () => {
 
     fireEvent.press(screen.getByText(en('tour.next')));
     expect(screen.getByText(en('tour.radarTitle'))).toBeTruthy();
-    expect(onShowTab).toHaveBeenLastCalledWith('HomeStack');
+    expect(onShowTab).toHaveBeenLastCalledWith('PlayStack');
 
     fireEvent.press(screen.getByText(en('tour.back')));
     expect(screen.getByText(en('tour.welcomeTitle'))).toBeTruthy();
@@ -86,7 +86,7 @@ describe('AppTour', () => {
 
     // Scrolled below the tab bar: still the tab
     act(() =>
-      useTourStore.getState().setTargetRect('settings.tour', { x: 16, y: 5000, width: 300, height: 60 }),
+      useTourStore.getState().setTargetRect('header.profile', { x: 16, y: 5000, width: 300, height: 60 }),
     );
     expect(ringStyle(screen)).toMatchObject(tabStyle);
   });

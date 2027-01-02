@@ -6,6 +6,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuthStore } from '@/store/authStore';
 import { useLocationStore } from '@/store/locationStore';
 import { Avatar } from './Avatar';
+import TourTarget from './TourTarget';
 import { colors, radius, spacing, typography } from '@/theme';
 import { flipIcon, t } from '@/i18n';
 import { APP_NAME } from '@/brand';
@@ -15,9 +16,12 @@ export { APP_NAME };
 export default function AppHeader({
   subtitle,
   onBack,
+  action,
 }: {
   subtitle: string;
   onBack?: () => void;
+  /** A button shown in place of your picture (the gear on your profile) */
+  action?: { icon: string; label: string; onPress: () => void };
 }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -44,7 +48,7 @@ export default function AppHeader({
 
       <TouchableOpacity
         activeOpacity={0.8}
-        onPress={() => navigation.navigate('HomeStack', { screen: 'SetAvailability', initial: false })
+        onPress={() => navigation.navigate('PlayStack', { screen: 'SetAvailability', initial: false })
         }
         style={[
           styles.status,
@@ -56,13 +60,27 @@ export default function AppHeader({
         </Text>
       </TouchableOpacity>
 
-      {user && (
+      {action ? (
         <TouchableOpacity
-          onPress={() => navigation.navigate('ProfileStack', { screen: 'Profile' })}
-          activeOpacity={0.8}>
-          <Avatar photoUrl={user.photoUrl} username={user.username} size={34} shape="circle" />
+          onPress={action.onPress}
+          style={styles.action}
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          hitSlop={6}>
+          <Icon name={action.icon} size={21} color={colors.textPrimary} />
         </TouchableOpacity>
-      )}
+      ) : user ? (
+        <TourTarget id="header.profile">
+          <TouchableOpacity
+            // Profile and Settings open on top of the tab you're in
+            onPress={() => navigation.navigate('Profile')}
+            accessibilityRole="button"
+            accessibilityLabel={t('header.openProfile')}
+            activeOpacity={0.8}>
+            <Avatar photoUrl={user.photoUrl} username={user.username} size={34} shape="circle" />
+          </TouchableOpacity>
+        </TourTarget>
+      ) : null}
     </View>
   );
 }
@@ -112,6 +130,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
     backgroundColor: colors.background,
+  },
+  action: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   logo: {
     width: 40,

@@ -39,7 +39,11 @@ export default function ProfileScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle={t('profile.title')} />
+      <AppHeader
+        subtitle={t('profile.title')}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        action={{ icon: 'cog-outline', label: t('settings.title'), onPress: () => navigation.navigate('Settings') }}
+      />
       <ScrollView contentContainerStyle={styles.container}>
         <TourTarget id="profile.card">
         <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('EditProfile')}>
@@ -103,7 +107,7 @@ export default function ProfileScreen({ navigation }: Props) {
               style={styles.row}
               activeOpacity={0.8}
               onPress={() =>
-                navigation.getParent()?.navigate('HomeStack', {
+                navigation.getParent()?.navigate('PlayStack', {
                   screen: 'SetAvailability',
                   initial: false,
                 })
@@ -164,7 +168,10 @@ export default function ProfileScreen({ navigation }: Props) {
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.gatheringsLink}
-          onPress={() => navigation.getParent()?.navigate('GatheringsStack', { screen: 'GatheringsList' })}>
+          onPress={() => navigation.getParent()?.navigate('PlayStack', {
+              screen: 'Play',
+              params: { section: 'mine' },
+            })}>
           <Card style={styles.row}>
             <IconTile icon="account-group-outline" color={colors.warning} />
             <View style={styles.gearInfo}>

@@ -411,27 +411,39 @@ export type AuthStackParamList = {
   ForgotPassword: undefined;
 };
 
+// Two tabs: Play (ready players, gatherings, quick match) and Tournaments.
+// Profile and Settings open from the header picture in either tab.
 export type AppTabParamList = {
-  HomeStack: undefined;
-  GatheringsStack: NavigatorScreenParams<GatheringsStackParamList> | undefined;
-  ProfileStack: undefined;
-  SettingsStack: undefined;
+  PlayStack: NavigatorScreenParams<PlayStackParamList> | undefined;
+  TournamentsStack: NavigatorScreenParams<TournamentsStackParamList> | undefined;
 };
 
-export type HomeStackParamList = {
-  Map: undefined;
+// The sections at the top of the Play tab
+export type PlaySection = 'nearby' | 'mine' | 'requests';
+
+// Your own profile and the settings, pushed onto whichever tab you're in
+export type AccountScreensParamList = {
+  Profile: undefined;
+  EditProfile: undefined;
+  Settings: undefined;
+  BlockList: undefined;
+  About: undefined;
+};
+
+export type PlayStackParamList = AccountScreensParamList & {
+  // section: open on this section (e.g. Nearby after turning the beacon on)
+  Play: { section?: PlaySection } | undefined;
   // player: set when opened from the Radar list, so you can quick match from the profile
   UserProfile: { userId: string; player?: NearbyUser };
   SetAvailability: undefined;
-};
-
-export type GatheringsStackParamList = {
-  GatheringsList: undefined;
   GatheringDetail: { gatheringId: string };
   CreateGathering: undefined;
   ReviewGathering: { gatheringId: string };
   GatheringChat: { gatheringId: string; title?: string };
-  // Tournaments live in the same Play tab
+};
+
+export type TournamentsStackParamList = AccountScreensParamList & {
+  Tournaments: undefined;
   TournamentDetail: { tournamentId: string };
   // tournamentId: editing an existing one; otherwise adding a new one
   EditTournament: { tournamentId?: string } | undefined;
@@ -440,16 +452,11 @@ export type GatheringsStackParamList = {
   Organizers: undefined;
 };
 
-export type ProfileStackParamList = {
-  Profile: undefined;
-  EditProfile: undefined;
-};
-
-export type SettingsStackParamList = {
-  Settings: undefined;
-  BlockList: undefined;
-  About: undefined;
-};
+// Older names the screens still use
+export type HomeStackParamList = PlayStackParamList;
+export type GatheringsStackParamList = PlayStackParamList;
+export type ProfileStackParamList = AccountScreensParamList;
+export type SettingsStackParamList = AccountScreensParamList;
 
 // ===== Tournaments =====
 // FIDE-rated ones are imported daily from FIDE; friendly ones are added by

@@ -97,11 +97,7 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
     ]);
 
   const openProfile = (person: GatheringPerson) =>
-    navigation.getParent()?.navigate('HomeStack', {
-      screen: 'UserProfile',
-      params: { userId: person.id },
-      initial: false,
-    });
+    navigation.navigate('UserProfile', { userId: person.id });
 
   if (loading) return <LoadingSpinner message={t('detail.loading')} />;
   if (!gathering) return null;

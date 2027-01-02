@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,11 @@ import {
 } from 'react-native';
 import MapView, { Marker, Circle, PROVIDER_DEFAULT } from 'react-native-maps';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { HomeStackParamList, Location, NearbyUser } from '@/types';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { PlayStackParamList, Location, NearbyUser } from '@/types';
 import { useLocationStore, locateMe } from '@/store/locationStore';
 import { useQuickMatchStore } from '@/store/quickMatchStore';
 import {
-  AppHeader,
   UserCard,
   EmptyState,
   LoadingSpinner,
@@ -32,16 +31,26 @@ import { formatDistance } from '@/utils/geolocation';
 import { flipIcon, t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
 
-type Props = NativeStackScreenProps<HomeStackParamList, 'Map'>;
+type Props = {
+  navigation: NativeStackNavigationProp<PlayStackParamList, 'Play'>;
+  /** Shown under the players in the list view (the nearby gatherings) */
+  footer?: ReactNode;
+  /** Called on pull-to-refresh, so the rest of the page reloads too */
+  onRefresh?: () => void;
+};
 
 // No filters on purpose: ratings are shown, never used to hide anyone. Boards
-// belong to gatherings now, so the board filter lives on the Gatherings tab.
+// belong to gatherings now, so the board filter sits with the gatherings below.
 type View_ = 'list' | 'radar';
 
 // Alternate card accents like the design (green, cyan, green, ...)
 const ACCENTS = [colors.primary, colors.secondary];
 
-export default function MapScreen({ navigation }: Props) {
+/**
+ * The Radar part of Play > Nearby: ready players around you as a list or a
+ * map, with quick match. The nearby gatherings come below the list.
+ */
+export default function RadarSection({ navigation, footer, onRefresh }: Props) {
   const {
     isAvailable,
     currentLocation,
@@ -173,8 +182,6 @@ export default function MapScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle={t('radar.radar')} />
-
       {view === 'radar' ? (
         <View style={styles.flex}>
           <View style={styles.padded}>{controls}</View>
@@ -222,7 +229,10 @@ export default function MapScreen({ navigation }: Props) {
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
-              onRefresh={loadNearby}
+              onRefresh={() => {
+                loadNearby();
+                onRefresh?.();
+              }}
               tintColor={colors.primary}
               colors={[colors.primary]}
               progressBackgroundColor={colors.surface}
@@ -247,6 +257,7 @@ export default function MapScreen({ navigation }: Props) {
               playTourTarget={index === 0 ? 'radar.play' : undefined}
             />
           )}
+          ListFooterComponent={footer ? <>{footer}</> : null}
           ListEmptyComponent={
             error && players.length === 0 ? (
               <EmptyState icon="location-off" title={t('radar.couldntLook')} subtitle={error} />

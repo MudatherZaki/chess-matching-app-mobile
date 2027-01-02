@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } fr
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { GatheringsStackParamList } from '@/types';
+import { TournamentsStackParamList } from '@/types';
 import { useLocationStore } from '@/store/locationStore';
 import { TournamentFilter, useTournamentStore } from '@/store/tournamentStore';
 import {
@@ -19,8 +19,8 @@ import { formatKm } from '@/utils/radius';
 import { t } from '@/i18n';
 
 /**
- * The Tournaments section of the Play tab: upcoming FIDE and friendly
- * tournaments near you. `header` is the tab's own section switcher, shown
+ * The list in the Tournaments tab: upcoming FIDE and friendly
+ * tournaments near you. `header`, if given, is shown
  * above the list.
  */
 export default function TournamentsPane({
@@ -28,7 +28,7 @@ export default function TournamentsPane({
   navigation,
 }: {
   header: ReactNode;
-  navigation: NativeStackNavigationProp<GatheringsStackParamList, 'GatheringsList'>;
+  navigation: NativeStackNavigationProp<TournamentsStackParamList, 'Tournaments'>;
 }) {
   const {
     nearby,

@@ -52,10 +52,8 @@ const en = {
     noLocation: "Couldn't get your location",
   },
   tabs: {
-    radar: 'RADAR',
-    gatherings: 'PLAY',
-    profile: 'PROFILE',
-    settings: 'SETTINGS',
+    play: 'PLAY',
+    tournaments: 'TOURNAMENTS',
   },
   nav: {
     playerProfile: "Player's Profile",
@@ -101,6 +99,7 @@ const en = {
   header: {
     readyToPlay: 'Ready to play',
     offline: 'Offline',
+    openProfile: 'Open your profile',
   },
   auth: {
     welcomeBack: 'Welcome back',
@@ -153,8 +152,8 @@ const en = {
   emailGate: {
     body: 'Confirm your email first. We sent you a 6-digit code when you signed up.',
     enterCode: 'Enter Code',
-    radarTitle: 'See players near you',
-    gatheringsTitle: 'Join gatherings and find tournaments near you',
+    playTitle: 'See players and gatherings near you',
+    tournamentsTitle: 'Find tournaments near you',
   },
   radar: {
     radar: 'Radar',
@@ -323,10 +322,10 @@ const en = {
     requested: 'Requested',
   },
   gatherings: {
-    title: 'Play',
-    tabTournaments: 'Tournaments',
     tabNearby: 'Nearby',
-    tabMine: 'Mine',
+    tabMine: 'My Gatherings',
+    nearbyTitle: 'Gatherings Nearby',
+    nearbyCount: { one: '{{count}} gathering', other: '{{count}} gatherings' },
     tabRequests: 'Requests',
     host: 'Host a gathering',
     filterAll: 'All',
@@ -487,27 +486,27 @@ const en = {
     welcomeTitle: 'Welcome to {{appName}}',
     welcomeBody:
       '{{appName}} finds people near you who want to sit down and play chess face to face. No scores or results, just company and a board. Here is a quick look around.',
-    radarTitle: 'Radar: who is ready nearby',
+    radarTitle: 'Play: who is ready nearby',
     radarBody:
-      'The Radar lists players close to you who are ready to play right now. Switch between the list and the map, and tap the distance to choose how far to look, from 1 to 1,000 km.',
+      'Play opens on Nearby, which lists players close to you who are ready to play right now. Switch between the list and the map, and tap the distance to choose how far to look, from 1 to 1,000 km.',
     beaconTitle: 'Turn on your beacon',
     beaconBody:
-      'Ready for a game? Tap the card at the top of the Radar to drop a beacon. Choose how long you are free, or set your own time, and players nearby will see you.',
+      'Ready for a game? Tap the card at the top of Nearby to drop a beacon. Choose how long you are free, or set your own time, and players nearby will see you.',
     quickMatchTitle: 'Quick match',
     quickMatchBody:
       'Tap Play on someone in the list to ask for a game. They have 2 minutes to accept, and then you meet at their spot.',
-    gatheringsTitle: 'Play: gatherings',
+    gatheringsTitle: 'Gatherings',
     gatheringsBody:
-      'In the Play tab, gatherings are meetups anyone nearby can join. Host your own or ask to join one, and any member can let you in. Each one shows how many players and boards it has, so bring a board if you can.',
-    tournamentsTitle: 'Play: tournaments',
+      'Gatherings are meetups anyone nearby can join. Scroll down on Nearby to see them, host your own or ask to join one, and any member can let you in. Yours are under My Gatherings, and people asking to join you are under Requests.',
+    tournamentsTitle: 'Tournaments',
     tournamentsBody:
-      'The Tournaments section of the Play tab lists chess tournaments near you: FIDE-rated ones, updated daily from FIDE, and friendly ones added by local organizers. Tap one for the dates, the place and how to sign up.',
+      'The Tournaments tab lists chess tournaments near you: FIDE-rated ones, updated daily from FIDE, and friendly ones added by local organizers. Tap one for the dates, the place and how to sign up.',
     profileTitle: 'Your profile',
     profileBody:
-      'Add a photo and import your chess.com or Lichess ratings so people know what to expect. After a gathering you rate how people behaved, never how they played.',
+      'Tap your picture at the top to open your profile. Add a photo and import your chess.com or Lichess ratings so people know what to expect. After a gathering you rate how people behaved, never how they played.',
     settingsTitle: 'Settings',
     settingsBody:
-      'Change the language, see blocked players and read about the app here. You can take this tour again from Settings at any time.',
+      'The gear on your profile opens Settings: change the language, see blocked players and read about the app. You can take this tour again from there at any time.',
     safetyTitle: 'Stay safe',
     safetyBody: 'Always meet in a public place, like a cafe, park or library. Enjoy your games!',
     next: 'Next',

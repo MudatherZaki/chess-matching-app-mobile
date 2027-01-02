@@ -45,8 +45,6 @@ export default function SettingsScreen({ navigation }: Props) {
     if (value !== languageSetting) setLanguage(value);
   };
 
-  const toProfile = (screen: 'EditProfile') =>
-    navigation.getParent()?.navigate('ProfileStack', { screen, initial: false });
 
   const sections: { title: string; icon: string; color: string; rows: Row[] }[] = [
     {
@@ -59,14 +57,15 @@ export default function SettingsScreen({ navigation }: Props) {
           color: colors.primary,
           label: t('settings.editProfile'),
           sub: t('settings.editProfileSub'),
-          onPress: () => toProfile('EditProfile'),
+          onPress: () => navigation.navigate('EditProfile'),
         },
         {
           icon: 'account-group-outline',
           color: colors.warning,
           label: t('settings.myGatherings'),
           sub: t('settings.myGatheringsSub'),
-          onPress: () => navigation.getParent()?.navigate('GatheringsStack', { screen: 'GatheringsList' }),
+          onPress: () =>
+            navigation.getParent()?.navigate('PlayStack', { screen: 'Play', params: { section: 'mine' } }),
         },
       ],
     },
@@ -94,7 +93,11 @@ export default function SettingsScreen({ navigation }: Props) {
           color: colors.primary,
           label: t('settings.tour'),
           sub: t('settings.tourSub'),
-          onPress: startTour,
+          onPress: () => {
+            // The tour walks the tabs from their first screens
+            navigation.popToTop();
+            startTour();
+          },
           tourTarget: 'settings.tour',
         },
         {
@@ -110,7 +113,7 @@ export default function SettingsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle={t('settings.title')} />
+      <AppHeader subtitle={t('settings.title')} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.container}>
         {sections.map(section => (
           <View key={section.title} style={styles.section}>

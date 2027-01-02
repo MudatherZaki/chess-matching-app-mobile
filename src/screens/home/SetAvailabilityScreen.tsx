@@ -70,10 +70,10 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
       }
       const location = await getCurrentLocation();
       await setAvailability(location, minutesFor(new Date()));
-      // Take the player straight to the Radar to see who's around. The
-      // beacon screen sits in the Radar tab's stack, so this goes back to
-      // the map there (and switches tabs when opened from elsewhere).
-      navigation.navigate('Map');
+      // Take the player straight to Play > Nearby to see who's around. The
+      // beacon screen sits in the Play tab's stack, so this goes back there
+      // (and switches tabs when opened from elsewhere).
+      navigation.navigate('Play', { section: 'nearby' });
       showAlert(t('beacon.liveTitle'), t('beacon.liveBody'), undefined, { tone: 'success', icon: 'access-point' });
     } catch (e: any) {
       showError(t('common.error'), e?.message || t('errors.noLocation'));
@@ -87,7 +87,7 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <AppHeader subtitle={t('radar.radar')} onBack={() => navigation.goBack()} />
+      <AppHeader subtitle={t('tabs.play')} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.container}>
         <Tag label={t('beacon.tag')} icon="access-point" color={colors.primary} />
         <Text style={styles.title}>{t('beacon.title')}</Text>
