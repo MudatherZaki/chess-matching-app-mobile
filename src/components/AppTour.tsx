@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   I18nManager,
@@ -31,11 +31,39 @@ interface Props {
  * Step-by-step walkthrough drawn over the tab screens. It opens each tab it
  * talks about and rings that tab's button, dimming everything else.
  */
+// Space between a highlighted button and its ring
+const RING_PAD = 6;
+// Gap between the ring and the card
+const CARD_GAP = spacing.md;
+
+type Box = { x: number; y: number; width: number; height: number };
+
+// Positions below are physical (from the left edge, as measureInWindow gives
+// them). React Native swaps left and right in right-to-left layouts, so turn
+// a physical x back into the `left` it will draw at.
+const swapsInRTL = (): boolean => {
+  try {
+    return I18nManager.getConstants().doLeftAndRightSwapInRTL !== false;
+  } catch {
+    return true;
+  }
+};
+const toLeft = (x: number, w: number, screenWidth: number) =>
+  I18nManager.isRTL && swapsInRTL() ? screenWidth - x - w : x;
+
+/**
+ * Step-by-step walkthrough drawn over the tab screens. It opens each tab it
+ * talks about and rings the button that step describes (or, when that button
+ * isn't on screen, the tab's own button), dimming everything else.
+ */
 export default function AppTour({ tabBarHeight, onShowTab }: Props) {
-  const { visible, step, next, back, finish } = useTourStore();
-  const { width, height } = useWindowDimensions();
+  const { visible, step, target, next, back, finish } = useTourStore();
+  const window = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
+  const rootRef = useRef<View>(null);
+  const [frame, setFrame] = useState<Box | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
   const t = useT();
 
   const current = TOUR_STEPS[Math.min(step, TOUR_STEPS.length - 1)];
@@ -51,43 +79,88 @@ export default function AppTour({ tabBarHeight, onShowTab }: Props) {
     Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
   }, [visible, step, fade]);
 
+  // Where the overlay itself sits in the window, so measured buttons line up
+  const measureRoot = useCallback(() => {
+    rootRef.current?.measureInWindow((x, y, width, height) => {
+      if (width > 0 && height > 0) setFrame({ x, y, width, height });
+    });
+  }, []);
+
   if (!visible) return null;
 
-  // The tab bar mirrors in right-to-left languages, so the highlight does too
-  const tabWidth = width / TAB_ORDER.length;
+  const width = frame?.width ?? window.width;
+  const height = frame?.height ?? window.height;
   const barTop = height - tabBarHeight - bottom;
-  const tabIndex = current.tab ? TAB_ORDER.indexOf(current.tab) : -1;
-  const slot = I18nManager.isRTL ? TAB_ORDER.length - 1 - tabIndex : tabIndex;
-  const hole = tabIndex >= 0 ? { x: slot * tabWidth, w: tabWidth } : null;
+
+  // The button this step describes, if it has measured itself and is fully
+  // on screen above the tab bar
+  let hole: Box | null = null;
+  if (target && current.target === target.id) {
+    const box = {
+      x: target.rect.x - (frame?.x ?? 0) - RING_PAD,
+      y: target.rect.y - (frame?.y ?? 0) - RING_PAD,
+      width: target.rect.width + RING_PAD * 2,
+      height: target.rect.height + RING_PAD * 2,
+    };
+    if (box.y >= 0 && box.y + box.height <= barTop && box.x >= -RING_PAD && box.x + box.width <= width + RING_PAD) {
+      hole = box;
+    }
+  }
+  // Otherwise the tab's button. The tab bar runs right to left in Arabic.
+  if (!hole && current.tab) {
+    const tabWidth = width / TAB_ORDER.length;
+    const index = TAB_ORDER.indexOf(current.tab);
+    const slot = I18nManager.isRTL ? TAB_ORDER.length - 1 - index : index;
+    hole = { x: slot * tabWidth + 4, y: barTop + 2, width: tabWidth - 8, height: tabBarHeight - 4 };
+  }
+
+  const dim = (x: number, y: number, w: number, h: number) =>
+    w > 0 && h > 0 ? { top: y, height: h, left: toLeft(x, w, width), width: w } : null;
+  const dims = hole
+    ? [
+        dim(0, 0, width, hole.y),
+        dim(0, hole.y + hole.height, width, height - hole.y - hole.height),
+        dim(0, hole.y, hole.x, hole.height),
+        dim(hole.x + hole.width, hole.y, width - hole.x - hole.width, hole.height),
+      ]
+    : [dim(0, 0, width, height)];
+
+  // Put the card on whichever side of the highlight has more room
+  const cardPosition = !hole
+    ? { top: height * 0.22 }
+    : hole.y + hole.height / 2 < height / 2
+      ? // ...but never past the bottom of the screen on a small phone
+        { top: Math.max(0, Math.min(hole.y + hole.height + CARD_GAP, height - bottom - cardHeight - CARD_GAP)) }
+      : { bottom: Math.min(height - hole.y + CARD_GAP, height - cardHeight - CARD_GAP) };
 
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      {hole ? (
-        <>
-          <View style={[styles.dim, { top: 0, left: 0, right: 0, height: barTop }]} />
-          <View style={[styles.dim, { top: barTop, bottom: 0, left: 0, width: hole.x }]} />
-          <View
-            style={[styles.dim, { top: barTop, bottom: 0, left: hole.x + hole.w, right: 0 }]}
-          />
-          <View style={[styles.dim, { top: barTop + tabBarHeight, bottom: 0, left: hole.x, width: hole.w }]} />
-          <View
-            pointerEvents="none"
-            style={[
-              styles.ring,
-              { top: barTop + 2, left: hole.x + 4, width: hole.w - 8, height: tabBarHeight - 4 },
-            ]}
-          />
-        </>
-      ) : (
-        <View style={[styles.dim, StyleSheet.absoluteFill]} />
+    <View
+      ref={rootRef}
+      collapsable={false}
+      onLayout={measureRoot}
+      style={StyleSheet.absoluteFill}
+      accessibilityViewIsModal>
+      {dims.map((d, i) => (d ? <View key={i} style={[styles.dim, d]} /> : null))}
+      {hole && (
+        <View
+          pointerEvents="none"
+          testID="tour-ring"
+          style={[
+            styles.ring,
+            {
+              top: hole.y,
+              left: toLeft(hole.x, hole.width, width),
+              width: hole.width,
+              height: hole.height,
+            },
+          ]}
+        />
       )}
 
       <Animated.View
         style={[
           styles.card,
-          hole
-            ? { bottom: tabBarHeight + bottom + spacing.lg }
-            : { top: height * 0.22 },
+          cardPosition,
           {
             opacity: fade,
             transform: [
@@ -95,6 +168,7 @@ export default function AppTour({ tabBarHeight, onShowTab }: Props) {
             ],
           },
         ]}
+        onLayout={e => setCardHeight(e.nativeEvent.layout.height)}
         accessibilityLiveRegion="polite">
         <View style={styles.headerRow}>
           <View style={styles.iconTile}>

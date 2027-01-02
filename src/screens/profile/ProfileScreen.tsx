@@ -15,6 +15,7 @@ import {
   IconTile,
   Tag,
   LinkedAccountCard,
+  TourTarget,
 } from '@/components';
 import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography } from '@/theme';
@@ -40,6 +41,7 @@ export default function ProfileScreen({ navigation }: Props) {
     <View style={styles.flex}>
       <AppHeader subtitle={t('profile.title')} />
       <ScrollView contentContainerStyle={styles.container}>
+        <TourTarget id="profile.card">
         <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('EditProfile')}>
           <Card style={styles.profileCard}>
             <Avatar
@@ -73,6 +75,7 @@ export default function ProfileScreen({ navigation }: Props) {
             </View>
           </Card>
         </TouchableOpacity>
+        </TourTarget>
 
         {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
 

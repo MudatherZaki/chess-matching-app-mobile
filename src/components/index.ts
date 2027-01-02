@@ -17,4 +17,5 @@ export { default as SafetyNote, safetyText } from './SafetyNote';
 export { default as RadiusPicker } from './RadiusPicker';
 export { showAlert, showError, DialogHost, dismissTopDialog } from './AppDialog';
 export type { DialogButton, DialogOptions, DialogTone } from './AppDialog';
+export { default as TourTarget } from './TourTarget';
 export { default as TournamentCard, sourceTag } from './TournamentCard';

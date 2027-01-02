@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Card from './Card';
+import TourTarget from './TourTarget';
 import { Avatar, RatingBadge } from './Avatar';
 import { Tag, IconButton } from './UI';
 import { colors, spacing, typography } from '@/theme';
@@ -15,6 +16,7 @@ export default function UserCard({
   onPress,
   onPlay,
   playLabel,
+  playTourTarget,
   accent = colors.primary,
 }: {
   user: NearbyUser;
@@ -22,6 +24,8 @@ export default function UserCard({
   // Quick match: ask them to play now
   onPlay?: () => void;
   playLabel?: string;
+  // Lets the app tour point at this card's Play button
+  playTourTarget?: string;
   accent?: string;
 }) {
   const rating = ratingUtils.best(user);
@@ -58,10 +62,12 @@ export default function UserCard({
           </View>
         </View>
         {onPlay ? (
-          <TouchableOpacity style={[styles.play, { backgroundColor: accent }]} onPress={onPlay} activeOpacity={0.85}>
-            <Icon name="lightning-bolt" size={16} color={colors.textInverse} />
-            <Text style={styles.playText}>{playLabel ?? t('common.play')}</Text>
-          </TouchableOpacity>
+          <TourTarget id={playTourTarget ?? ''} style={styles.playSpot}>
+            <TouchableOpacity style={[styles.play, { backgroundColor: accent }]} onPress={onPlay} activeOpacity={0.85}>
+              <Icon name="lightning-bolt" size={16} color={colors.textInverse} />
+              <Text style={styles.playText}>{playLabel ?? t('common.play')}</Text>
+            </TouchableOpacity>
+          </TourTarget>
         ) : null}
       </TouchableOpacity>
 
@@ -103,14 +109,13 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: spacing.md,
   },
+  playSpot: { alignSelf: 'center', marginLeft: spacing.sm },
   play: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'center',
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginLeft: spacing.sm,
   },
   playText: {
     ...typography.caption,

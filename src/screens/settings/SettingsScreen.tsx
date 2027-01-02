@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { SettingsStackParamList } from '@/types';
 import { useAuthStore } from '@/store/authStore';
 import { useTourStore } from '@/store/tourStore';
-import { AppHeader, Button, Card, IconTile, SectionHeader } from '@/components';
+import { AppHeader, Button, Card, IconTile, SectionHeader, TourTarget } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { flipIcon, LanguageSetting, setLanguage, t, useI18nStore } from '@/i18n';
 import { showAlert } from '@/components/AppDialog';
@@ -25,6 +25,8 @@ interface Row {
   label: string;
   sub: string;
   onPress: () => void;
+  // Lets the app tour point at this row
+  tourTarget?: string;
 }
 
 export default function SettingsScreen({ navigation }: Props) {
@@ -93,6 +95,7 @@ export default function SettingsScreen({ navigation }: Props) {
           label: t('settings.tour'),
           sub: t('settings.tourSub'),
           onPress: startTour,
+          tourTarget: 'settings.tour',
         },
         {
           icon: 'information-outline',
@@ -114,18 +117,19 @@ export default function SettingsScreen({ navigation }: Props) {
             <SectionHeader title={section.title} icon={section.icon} color={section.color} />
             <Card padded={false}>
               {section.rows.map((row, index) => (
-                <TouchableOpacity
-                  key={row.label}
-                  activeOpacity={0.8}
-                  style={[styles.row, index < section.rows.length - 1 && styles.rowBorder]}
-                  onPress={row.onPress}>
-                  <IconTile icon={row.icon} color={row.color} size={40} />
-                  <View style={styles.rowText}>
-                    <Text style={styles.rowLabel}>{row.label}</Text>
-                    <Text style={styles.rowSub}>{row.sub}</Text>
-                  </View>
-                  <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
-                </TouchableOpacity>
+                <TourTarget key={row.label} id={row.tourTarget ?? ''}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.row, index < section.rows.length - 1 && styles.rowBorder]}
+                    onPress={row.onPress}>
+                    <IconTile icon={row.icon} color={row.color} size={40} />
+                    <View style={styles.rowText}>
+                      <Text style={styles.rowLabel}>{row.label}</Text>
+                      <Text style={styles.rowSub}>{row.sub}</Text>
+                    </View>
+                    <Icon name={flipIcon('chevron-right')} size={20} color={colors.textTertiary} />
+                  </TouchableOpacity>
+                </TourTarget>
               ))}
             </Card>
           </View>

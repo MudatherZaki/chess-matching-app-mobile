@@ -24,6 +24,7 @@ import {
   SendQuickMatchSheet,
   OutgoingQuickMatchCard,
   RadiusPicker,
+  TourTarget,
 } from '@/components';
 import { formatKm } from '@/utils/radius';
 import { colors, spacing, typography, radius } from '@/theme';
@@ -127,6 +128,7 @@ export default function MapScreen({ navigation }: Props) {
   const controls = (
     <View>
       <View style={styles.locationRow}>
+        <TourTarget id="radar.radius" style={styles.pillSpot}>
         <TouchableOpacity style={styles.locationPill} onPress={() => setPickingRadius(true)} activeOpacity={0.8}>
           <Icon name="map-marker-outline" size={18} color={colors.primary} />
           <Text style={styles.locationText} numberOfLines={1}>
@@ -135,6 +137,7 @@ export default function MapScreen({ navigation }: Props) {
           <Text style={styles.locationRadius}>• {formatKm(searchRadiusKm)}</Text>
           <Icon name="chevron-down" size={18} color={colors.textSecondary} />
         </TouchableOpacity>
+        </TourTarget>
         <View style={styles.activePill}>
           <View style={styles.activeDot} />
           <Text style={styles.activeText}>{t('radar.active', { count: players.length })}</Text>
@@ -157,11 +160,13 @@ export default function MapScreen({ navigation }: Props) {
 
   const hero = (
     <>
-      <ScanCard
-        players={sorted}
-        isAvailable={isAvailable}
-        onPress={() => navigation.navigate('SetAvailability')}
-      />
+      <TourTarget id="radar.beacon">
+        <ScanCard
+          players={sorted}
+          isAvailable={isAvailable}
+          onPress={() => navigation.navigate('SetAvailability')}
+        />
+      </TourTarget>
       {outgoing ? <OutgoingQuickMatchCard request={outgoing} onCancel={cancelQuickMatch} /> : null}
     </>
   );
@@ -239,6 +244,7 @@ export default function MapScreen({ navigation }: Props) {
               accent={ACCENTS[index % ACCENTS.length]}
               onPress={() => navigation.navigate('UserProfile', { userId: item.id, player: item })}
               onPlay={outgoing ? undefined : () => setPlayWith(item)}
+              playTourTarget={index === 0 ? 'radar.play' : undefined}
             />
           )}
           ListEmptyComponent={
@@ -381,8 +387,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm + 4,
   },
+  pillSpot: { flex: 1 },
   locationPill: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
