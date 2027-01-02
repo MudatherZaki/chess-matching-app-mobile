@@ -70,6 +70,10 @@ export default function SetAvailabilityScreen({ navigation }: Props) {
       }
       const location = await getCurrentLocation();
       await setAvailability(location, minutesFor(new Date()));
+      // Take the player straight to the Radar to see who's around. The
+      // beacon screen sits in the Radar tab's stack, so this goes back to
+      // the map there (and switches tabs when opened from elsewhere).
+      navigation.navigate('Map');
       showAlert(t('beacon.liveTitle'), t('beacon.liveBody'), undefined, { tone: 'success', icon: 'access-point' });
     } catch (e: any) {
       showError(t('common.error'), e?.message || t('errors.noLocation'));
