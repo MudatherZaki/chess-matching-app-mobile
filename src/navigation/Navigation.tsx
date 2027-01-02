@@ -54,6 +54,12 @@ import CreateGatheringScreen from '@/screens/gatherings/CreateGatheringScreen';
 import ReviewGatheringScreen from '@/screens/gatherings/ReviewGatheringScreen';
 import GatheringChatScreen from '@/screens/gatherings/GatheringChatScreen';
 
+// Tournaments stack screens
+import TournamentDetailScreen from '@/screens/tournaments/TournamentDetailScreen';
+import EditTournamentScreen from '@/screens/tournaments/EditTournamentScreen';
+import OrganizersScreen from '@/screens/tournaments/OrganizersScreen';
+import SetTournamentVenueScreen from '@/screens/tournaments/SetTournamentVenueScreen';
+
 // Profile stack screens
 import ProfileScreen from '@/screens/profile/ProfileScreen';
 import EditProfileScreen from '@/screens/profile/EditProfileScreen';
@@ -68,6 +74,7 @@ const RadarScreen = requireVerifiedEmail(MapScreen, () => t('emailGate.radarTitl
 const GatheringsScreen = requireVerifiedEmail(GatheringsListScreen, () =>
   t('emailGate.gatheringsTitle'),
 );
+
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 // Tab bar height above the home-indicator inset
@@ -164,8 +171,29 @@ const GatheringsStackNavigator = () => (
       component={GatheringChatScreen}
       options={() => ({ headerTitle: t('nav.groupChat') })}
     />
+    <GatheringsStack.Screen
+      name="TournamentDetail"
+      component={TournamentDetailScreen}
+      options={() => ({ headerTitle: t('nav.tournament') })}
+    />
+    <GatheringsStack.Screen
+      name="EditTournament"
+      component={EditTournamentScreen}
+      options={() => ({ headerTitle: t('nav.addTournament') })}
+    />
+    <GatheringsStack.Screen
+      name="SetTournamentVenue"
+      component={SetTournamentVenueScreen}
+      options={() => ({ headerTitle: t('nav.tournamentVenue') })}
+    />
+    <GatheringsStack.Screen
+      name="Organizers"
+      component={OrganizersScreen}
+      options={() => ({ headerTitle: t('nav.organizers') })}
+    />
   </GatheringsStack.Navigator>
 );
+
 
 const ProfileStackNavigator = () => (
   <ProfileStack.Navigator screenOptions={screenOptions}>
@@ -389,6 +417,20 @@ const AppTabNavigator = () => {
         });
       },
       onGatheringChatReceipt: payload => useChatStore.getState().applyReceipt(payload),
+      // The gathering has been going a while: ask if they're still playing.
+      // iPhones get no push, so this banner and the gathering screen are how they answer.
+      onStillPlayingCheck: ({ gatheringId, venueName }) => {
+        fetchMine().catch(() => {});
+        useGatheringStore.getState().markChanged(gatheringId);
+        showNotice({
+          icon: 'chess-pawn',
+          title: t('notices.stillPlayingTitle'),
+          body: venueName
+            ? t('notices.stillPlayingBody', { venue: venueName })
+            : t('notices.stillPlayingBodyNoVenue'),
+          target: { type: 'still_playing', gatheringId },
+        });
+      },
       // Events sent while the connection was down never arrive, so catch up
       onReconnected: () => {
         catchUpQuickMatches();

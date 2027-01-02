@@ -24,10 +24,11 @@ import { getCurrentLocation, requestLocationPermission } from '@/utils/geolocati
 import { ratingUtils, timeUtils } from '@/utils';
 import { t } from '@/i18n';
 import { showAlert, showError } from '@/components/AppDialog';
+import TournamentsPane from '@/screens/tournaments/TournamentsPane';
 
 type Props = NativeStackScreenProps<GatheringsStackParamList, 'GatheringsList'>;
 
-type Tab = 'nearby' | 'mine' | 'requests';
+type Tab = 'nearby' | 'mine' | 'requests' | 'tournaments';
 
 // A gathering you're in that hasn't ended or been called off
 const isCurrent = (g: Gathering, now = Date.now()) =>
@@ -120,12 +121,13 @@ export default function GatheringsListScreen({ navigation }: Props) {
             icon: 'hand-wave-outline',
             count: requestsToApprove.length || undefined,
           },
+          { value: 'tournaments' as Tab, label: t('gatherings.tabTournaments'), icon: 'trophy-outline' },
         ]}
         value={tab}
         onChange={chooseTab}
         style={styles.tabs}
       />
-      {tab !== 'requests' && (
+      {(tab === 'nearby' || tab === 'mine') && (
         <TourTarget id="gatherings.host" style={styles.host}>
           <Button
             title={t('gatherings.host')}
@@ -142,6 +144,15 @@ export default function GatheringsListScreen({ navigation }: Props) {
       )}
     </>
   );
+
+  if (tab === 'tournaments') {
+    return (
+      <View style={styles.flex}>
+        <AppHeader subtitle={t('gatherings.title')} />
+        <TournamentsPane header={header} navigation={navigation} />
+      </View>
+    );
+  }
 
   if (tab === 'requests') {
     return (

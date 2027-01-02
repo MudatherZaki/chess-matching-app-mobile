@@ -126,8 +126,50 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
     ).catch(() => {});
   };
 
+  // "I'm done": you leave, or it ends if you were among the last two playing
+  const answerDone = () =>
+    confirm(t('detail.doneTitle'), t('detail.doneBody'), () =>
+      run(
+        'done',
+        () => store.answerStillPlaying(gathering.id, false),
+        async () => {
+          const after = await apiClient.getGathering(gathering.id).catch(() => null);
+          if (!after || !after.isMember) navigation.goBack();
+          else setGathering(after);
+        },
+      ),
+    );
+
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+      {gathering.isMember && active && gathering.askedIfStillPlaying && (
+        <Card style={[styles.section, styles.stillPlaying]}>
+          <View style={styles.stillPlayingHead}>
+            <Icon name="chess-pawn" size={20} color={colors.warning} />
+            <Text style={[styles.cardTitle, styles.stillPlayingTitle]}>{t('detail.stillPlayingTitle')}</Text>
+          </View>
+          <Text style={styles.hint}>{t('detail.stillPlayingBody')}</Text>
+          <View style={styles.actions}>
+            <Button
+              title={t('detail.stillPlayingNo')}
+              variant="dark"
+              disabled={busy === 'still'}
+              loading={busy === 'done'}
+              onPress={answerDone}
+              style={styles.grow}
+            />
+            <Button
+              title={t('detail.stillPlayingYes')}
+              icon="check"
+              disabled={busy === 'done'}
+              loading={busy === 'still'}
+              onPress={() => run('still', () => store.answerStillPlaying(gathering.id, true))}
+              style={[styles.grow, styles.gap]}
+            />
+          </View>
+        </Card>
+      )}
+
       <Card style={styles.section}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{gathering.venueName ?? t('detail.nearbyFallback')}</Text>
@@ -135,7 +177,9 @@ export default function GatheringDetailScreen({ route, navigation }: Props) {
         </View>
         <View style={styles.metaRow}>
           <Icon name="clock-outline" size={16} color={colors.textSecondary} />
-          <Text style={styles.meta}>{formatWindow(gathering.startsAt, gathering.endsAt)}</Text>
+          <Text style={styles.meta}>
+            {formatWindow(gathering.startsAt, gathering.endsAt, gathering.keptOpen)}
+          </Text>
         </View>
         <View style={styles.metaRow}>
           <Icon name="map-marker-outline" size={16} color={colors.textSecondary} />
@@ -420,6 +464,9 @@ const styles = StyleSheet.create({
   quote: { ...typography.body, color: colors.textPrimary, fontStyle: 'italic', marginTop: spacing.sm },
   request: { marginBottom: spacing.md },
   actions: { flexDirection: 'row', marginTop: spacing.sm },
+  stillPlaying: { borderColor: colors.warning, borderWidth: 1 },
+  stillPlayingHead: { flexDirection: 'row', alignItems: 'center' },
+  stillPlayingTitle: { marginLeft: spacing.sm },
   personCard: { marginBottom: spacing.sm },
   person: { flexDirection: 'row', alignItems: 'center' },
   personInfo: { flex: 1, marginHorizontal: spacing.md },

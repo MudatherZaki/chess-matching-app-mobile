@@ -30,6 +30,9 @@ interface GatheringState {
   approveRequest: (requestId: string) => Promise<JoinRequest>;
   rejectRequest: (requestId: string) => Promise<JoinRequest>;
   leaveGathering: (gatheringId: string) => Promise<void>;
+  answerStillPlaying: (gatheringId: string, stillPlaying: boolean) => Promise<void>;
+  // Something about a gathering changed that its open screen should reload for
+  markChanged: (gatheringId: string) => void;
   endGathering: (gatheringId: string) => Promise<void>;
   cancelGathering: (gatheringId: string) => Promise<void>;
 }
@@ -160,6 +163,19 @@ export const useGatheringStore = create<GatheringState>((set, get) => ({
   leaveGathering: async gatheringId => {
     await apiClient.leaveGathering(gatheringId);
     set({ mine: get().mine.filter(g => g.id !== gatheringId) });
+  },
+
+  answerStillPlaying: async (gatheringId, stillPlaying) => {
+    await apiClient.answerStillPlaying(gatheringId, stillPlaying);
+    set({
+      mine: get().mine.map(g => (g.id === gatheringId ? { ...g, askedIfStillPlaying: false } : g)),
+    });
+    get().fetchMine().catch(() => {});
+  },
+
+  markChanged: gatheringId => {
+    const versions = get().updateVersions;
+    set({ updateVersions: { ...versions, [gatheringId]: (versions[gatheringId] ?? 0) + 1 } });
   },
 
   endGathering: async gatheringId => {

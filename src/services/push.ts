@@ -13,7 +13,8 @@ export interface PushData {
     | 'quick_match_request'
     | 'quick_match_accepted'
     | 'starts_soon'
-    | 'gathering_cancelled';
+    | 'gathering_cancelled'
+    | 'still_playing';
   gatheringId?: string;
   requestId?: string;
 }

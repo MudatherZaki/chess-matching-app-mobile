@@ -9,6 +9,7 @@ type TourKey =
   | 'beacon'
   | 'quickMatch'
   | 'gatherings'
+  | 'tournaments'
   | 'profile'
   | 'settings'
   | 'safety';
@@ -32,6 +33,8 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'beacon', icon: 'access-point', tab: 'HomeStack', target: 'radar.beacon' },
   { id: 'quickMatch', icon: 'lightning-bolt', tab: 'HomeStack', target: 'radar.play' },
   { id: 'gatherings', icon: 'account-group', tab: 'GatheringsStack', target: 'gatherings.host' },
+  // No button of its own: rings the Play tab, where the Tournaments section is
+  { id: 'tournaments', icon: 'trophy-outline', tab: 'GatheringsStack' },
   { id: 'profile', icon: 'account-circle-outline', tab: 'ProfileStack', target: 'profile.card' },
   { id: 'settings', icon: 'cog-outline', tab: 'SettingsStack', target: 'settings.tour' },
   { id: 'safety', icon: 'shield-check-outline' },
